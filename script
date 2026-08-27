@@ -1,0 +1,4535 @@
+-- Script taken from https://robloxscripts.com website --
+
+-- Celestial-style GUI for Roblox
+-- Default toggle: INSERT
+
+local Players = game:GetService("Players")
+local UIS = game:GetService("UserInputService")
+local RunService = game:GetService("RunService")
+local Lighting = game:GetService("Lighting")
+local TweenService = game:GetService("TweenService")
+local LP = Players.LocalPlayer
+local Mouse = LP:GetMouse()
+local Camera = workspace.CurrentCamera
+
+-- Settings
+local Settings = {
+    ToggleKey = Enum.KeyCode.Insert,
+    AccentColor = Color3.fromRGB(170, 90, 255),
+    GuiWidth = 580,
+    TrailColor = Color3.fromRGB(170, 90, 255),
+    ChinaHatColor = Color3.fromRGB(170, 90, 255),
+    JumpCircleColor = Color3.fromRGB(170, 90, 255),
+    ChinaHatScale = 2.0,
+    ChinaHatOpacity = 1.0, -- 1 = fully visible, 0 = invisible (still active)
+    MagicAuraColor = {
+        Color3.fromRGB(170,90,255),
+        Color3.fromRGB(255,90,130),
+        Color3.fromRGB(90,255,130),
+        Color3.fromRGB(255,255,90),
+        Color3.fromRGB(255,130,255),
+        Color3.fromRGB(130,255,255),
+    },
+    MagicAuraCount = 3,
+    LegCircleColor = Color3.fromRGB(170, 90, 255),
+    LegCircleSpeed = 1.0,
+    LegCircleStyle = "Pentagram", -- Pentagram | Dual Ring | Magic Seal | Image
+    LegCircleImage = "", -- custom image asset id (numeric or rbxassetid://)
+    LegCircleRadius = 2.5,
+    GuiTheme = "Celestial",
+    ZoneFlowColor = Color3.fromRGB(170, 90, 255),
+    Language = "EN",
+}
+
+local SkyboxThemes = {
+    ["Cosmic v1"] = 16553683517,
+    ["Real"] = 10194211410,
+    ["Blackhole"] = 14201658516,
+    ["Nebula Cosmic"] = 83555979203508,
+}
+
+local GuiThemes = {
+    ["Celestial"] = "rbxassetid://16159236491",
+    ["Celestial Client v2"] = "rbxassetid://18620782185",
+    ["Serega Pirat"] = "rbxassetid://14997948979",
+    ["Max Verstappen"] = "rbxassetid://16994126626",
+}
+
+-- ===== LANGUAGE / TRANSLATIONS =====
+-- Map RU text -> EN text. Titles and descriptions are translated by lookup.
+local Translations = {
+    -- Card titles (English already, just identity for English mode; we translate descs only when language=EN)
+    -- Card descriptions
+    ["Конус над головой персонажа"] = "Cone above character's head",
+    ["Круг при прыжке"] = "Circle on jump",
+    ["След за персонажем"] = "Trail behind the character",
+    ["Убирает темноту и тени"] = "Removes darkness and shadows",
+    ["Стоите на месте для всех, но двигаетесь"] = "Stand still for others while moving",
+    ["Поле зрения (70-120)"] = "Field of view (70-120)",
+    ["Изменить поле зрения (70-120)"] = "Change field of view (70-120)",
+    ["Визуал"] = "Visual",
+    ["Для всех"] = "For all",
+    ["Изменить скорость (16-1000)"] = "Change speed (16-1000)",
+    ["Летать вокруг ближайшего игрока"] = "Fly around the nearest player",
+    ["Защита от раскидывания"] = "Protection from fling",
+    ["Шары кружатся вокруг персонажа"] = "Orbs spin around the character",
+    ["Пентаграмма под ногами"] = "Pentagram under your feet",
+    ["Пентаграмма / стили / картинка под ногами"] = "Pentagram / styles / image under feet",
+    ["Выбери Preset чтобы быстро вставить картинку"] = "Pick a Preset to quickly insert image",
+    ["Кастомный скайбокс"] = "Custom skybox",
+    ["Поток из глаз как в Баскетболе Куроко"] = "Eye flow like in Kuroko's Basketball",
+    ["Проходить сквозь стены"] = "Walk through walls",
+    ["Бесконечные прыжки"] = "Infinite jumps",
+    ["Линии до игроков сквозь стены"] = "Lines to players through walls",
+    ["Ник, HP, дистанция, оружие над игроком"] = "Name, HP, distance, weapon above player",
+    ["Рамка вокруг игроков сквозь стены"] = "Box around players through walls",
+    ["Телепорт/спектатор по нику"] = "Teleport/spectate by nickname",
+    ["Введите ник"] = "Enter nickname",
+    ["Игрок не найден"] = "Player not found",
+    ["Несколько совпадений, уточните ник"] = "Multiple matches, refine name",
+    ["Телепорт: "] = "Teleported: ",
+    ["Спектатор: "] = "Spectating: ",
+    ["Вид восстановлен"] = "View restored",
+    ["HumanoidRootPart не найден"] = "HumanoidRootPart not found",
+    ["Humanoid не найден"] = "Humanoid not found",
+    -- Settings section headers
+    ["⚙ Цвет GUI (Accent)"] = "⚙ GUI Color (Accent)",
+    ["🎩 Цвет China Hat"] = "🎩 China Hat Color",
+    ["⭕ Цвет Jump Circle"] = "⭕ Jump Circle Color",
+    ["✨ Цвет Trails"] = "✨ Trails Color",
+    ["💬 Надпись Watermark"] = "💬 Watermark Text",
+    ["🎨 Тема GUI"] = "🎨 GUI Theme",
+    ["🔮 Цвет Magic Aura"] = "🔮 Magic Aura Color",
+    ["⛧ Цвет Leg Circle"] = "⛧ Leg Circle Color",
+    ["👁 Цвет Zone Flow"] = "👁 Zone Flow Color",
+    -- Misc labels
+    ["Своя надпись:"] = "Custom text:",
+    ["Текст для ватермарки..."] = "Watermark text...",
+    ["Размер:"] = "Size:",
+    ["Стиль:"] = "Style:",
+    ["Кол-во:"] = "Count:",
+    ["Скорость:"] = "Speed:",
+    ["Image ID:"] = "Image ID:",
+    ["Тема:"] = "Theme:",
+    ["Режим:"] = "Mode:",
+    ["Радиус:"] = "Radius:",
+    ["Скорость орбиты:"] = "Orbit speed:",
+    ["Неверный ключ!"] = "Invalid key!",
+    ["Отмена"] = "Cancel",
+    ["Подтвердить"] = "Confirm",
+    ["Введите ключ:"] = "Enter key:",
+    ["Toggle Bind:"] = "Toggle Bind:",
+    ["Язык / Language"] = "Язык / Language",
+    ["🔍 Поиск"] = "🔍 Search",
+    ["✨ Magic Aura цвета шаров"] = "✨ Magic Aura ball colors",
+    ["Шар 1"] = "Ball 1",
+    ["Шар 2"] = "Ball 2",
+    ["Шар 3"] = "Ball 3",
+    ["Шар 4"] = "Ball 4",
+    ["Шар 5"] = "Ball 5",
+    ["Шар 6"] = "Ball 6",
+    ["Ник игрока (частичный)"] = "Player nickname (partial)",
+    -- Anti page
+    ["Защита от автоотключения за бездействие"] = "Block idle auto-disconnect",
+    ["Перехват client-side кика"] = "Intercept client-side kick",
+    -- Visuals+ page
+    ["Кинематографичный свет/небо/виньетка"] = "Cinematic light/sky/vignette",
+    ["День / ночь (0-24 ч)"] = "Day / night (0-24 h)",
+    ["Туман"] = "Fog",
+    ["Тип:"] = "Type:",
+    -- Plush Toy
+    ["Плюшевая игрушка с озвучкой по клику"] = "Plush toy with click sound",
+    ["Позиция:"] = "Position:",
+    ["Sound ID:"] = "Sound ID:",
+    -- Key page
+    ["🔑 Введите ключ доступа"] = "🔑 Enter access key",
+    ["Разблокирует скрытые функции"] = "Unlocks hidden features",
+    ["Ключ..."] = "Key...",
+    ["Войти"] = "Submit",
+    ["✅ Доступ открыт"] = "✅ Access granted",
+    ["❌ Неверный ключ"] = "❌ Invalid key",
+}
+
+-- Registry of {label = TextLabel, ruText = "..."} for re-translation when language changes
+local TranslatableLabels = {}
+local function registerLabel(lbl, ruText, prop)
+    table.insert(TranslatableLabels, {label = lbl, ru = ruText, prop = prop or "Text"})
+end
+local function tr(text)
+    if Settings and Settings.Language == "EN" then
+        return Translations[text] or text
+    end
+    return text
+end
+local function applyLanguage()
+    for _, entry in ipairs(TranslatableLabels) do
+        if entry.label and entry.label.Parent then
+            entry.label[entry.prop or "Text"] = tr(entry.ru)
+        end
+    end
+end
+
+-- State
+local State = {
+    ChinaHat = false,
+    JumpCircle = false,
+    JumpCircleStyle = "Ring",
+    Trails = false,
+    TrailStyle = "Solid",
+    MagicAura = false,
+    LegCircle = false,
+    SecretUnlocked = false,
+    CustomSkybox = false,
+    SkyboxName = "Cosmic v1",
+    ZoneFlow = false,
+    Fullbright = false,
+    Blink = false,
+    BlinkPosition = nil,
+    FOV = 70,
+    WatermarkText = "",
+    TargetStrafe = false,
+    TargetStrafeMode = "Visual",
+    TargetStrafeSpeed = 3,
+    TargetStrafeRadius = 5,
+    AntiFling = false,
+    CustomSpeed = false,
+    SpeedValue = 16,
+    NoClip = false,
+    InfiniteJump = false,
+    ESPTracers = false,
+    ViewedPlayer = nil, -- Player reference when spectating
+    NameTags = false,
+    NameTagStyle = "Default",
+    BoxESP = false,
+    AntiAFK = false,
+    AntiKick = false,
+    ShaderRTX = false,
+    TimeLock = false,
+    TimeValue = 14,
+    Weather = false,
+    WeatherType = "Fog",
+    PlushToy = false,
+    PlushPosition = "Bottom Right",
+    PlushImageId = "139947884746283",
+    PlushSoundId = "8380629731",
+}
+
+-- Create ScreenGui
+local ScreenGui = Instance.new("ScreenGui")
+ScreenGui.Name = "CelestialGUI"
+ScreenGui.ResetOnSpawn = false
+ScreenGui.ZIndexBehavior = Enum.ZIndexBehavior.Sibling
+ScreenGui.Parent = LP:WaitForChild("PlayerGui")
+
+-- Main Frame
+local Main = Instance.new("Frame")
+Main.Name = "Main"
+Main.Size = UDim2.new(0, Settings.GuiWidth, 0, 380)
+Main.Position = UDim2.new(0.5, -Settings.GuiWidth/2, 0.5, -190)
+Main.BackgroundColor3 = Color3.fromRGB(18, 18, 24)
+Main.BorderSizePixel = 0
+Main.Active = true
+Main.Draggable = true
+Main.Parent = ScreenGui
+
+local mainCorner = Instance.new("UICorner", Main)
+mainCorner.CornerRadius = UDim.new(0, 10)
+
+local mainStroke = Instance.new("UIStroke", Main)
+mainStroke.Color = Color3.fromRGB(50, 50, 70)
+mainStroke.Thickness = 1
+
+-- Background image
+local bgImage = Instance.new("ImageLabel", Main)
+bgImage.Size = UDim2.new(1, 0, 1, 0)
+bgImage.BackgroundTransparency = 1
+bgImage.Image = "rbxassetid://16159236491"
+bgImage.ImageTransparency = 0.75
+bgImage.ScaleType = Enum.ScaleType.Crop
+bgImage.ZIndex = 0
+local bgCorner = Instance.new("UICorner", bgImage)
+bgCorner.CornerRadius = UDim.new(0, 10)
+
+-- If asset is a Decal, try to extract image content ID
+pcall(function()
+    local obj = game:GetObjects("rbxassetid://16159236491")
+    if obj and obj[1] then
+        if obj[1]:IsA("Decal") or obj[1]:IsA("Texture") then
+            bgImage.Image = obj[1].Texture
+        elseif obj[1]:IsA("ImageLabel") or obj[1]:IsA("ImageButton") then
+            bgImage.Image = obj[1].Image
+        end
+    end
+end)
+
+-- Title bar
+local TitleBar = Instance.new("Frame", Main)
+TitleBar.Size = UDim2.new(1, 0, 0, 40)
+TitleBar.BackgroundTransparency = 1
+
+local TitleLabel = Instance.new("TextButton", TitleBar)
+TitleLabel.Size = UDim2.new(0, 200, 1, 0)
+TitleLabel.Position = UDim2.new(0, 12, 0, 0)
+TitleLabel.BackgroundTransparency = 1
+TitleLabel.Text = "⚛ Celestial V2"
+TitleLabel.TextColor3 = Color3.new(1,1,1)
+TitleLabel.TextSize = 18
+TitleLabel.Font = Enum.Font.GothamBold
+TitleLabel.TextXAlignment = Enum.TextXAlignment.Left
+
+-- Sidebar
+local Sidebar = Instance.new("Frame", Main)
+Sidebar.Size = UDim2.new(0, 140, 1, -40)
+Sidebar.Position = UDim2.new(0, 0, 0, 40)
+Sidebar.BackgroundColor3 = Color3.fromRGB(14, 14, 20)
+Sidebar.BackgroundTransparency = 1 -- transparent so background image shows through
+Sidebar.BorderSizePixel = 0
+
+local sideCorner = Instance.new("UICorner", Sidebar)
+sideCorner.CornerRadius = UDim.new(0, 10)
+
+-- Sidebar buttons
+local categories = {"Info", "Visuals", "Movement", "Anti", "Misc", "Settings", "Key"}
+local sidebarButtons = {}
+
+for i, cat in ipairs(categories) do
+    local btn = Instance.new("TextButton", Sidebar)
+    btn.Size = UDim2.new(1, -16, 0, 32)
+    btn.Position = UDim2.new(0, 8, 0, 8 + (i-1)*38)
+    btn.BackgroundColor3 = i == 1 and Settings.AccentColor or Color3.fromRGB(14, 14, 20)
+    btn.BackgroundTransparency = i == 1 and 0.7 or 1
+    btn.Text = "  " .. cat
+    btn.TextColor3 = Color3.new(1,1,1)
+    btn.TextSize = 14
+    btn.Font = Enum.Font.GothamSemibold
+    btn.TextXAlignment = Enum.TextXAlignment.Left
+    btn.BorderSizePixel = 0
+    btn.Name = cat
+    local bc = Instance.new("UICorner", btn)
+    bc.CornerRadius = UDim.new(0, 6)
+    sidebarButtons[cat] = btn
+end
+
+-- Hidden Secret Visuals button (revealed via title click)
+local secretBtn = Instance.new("TextButton", Sidebar)
+secretBtn.Size = UDim2.new(1, -16, 0, 32)
+secretBtn.Position = UDim2.new(0, 8, 0, 8 + 7*38)
+secretBtn.BackgroundColor3 = Color3.fromRGB(14, 14, 20)
+secretBtn.BackgroundTransparency = 1
+secretBtn.Text = "  🔓 Secret"
+secretBtn.TextColor3 = Color3.new(1,1,1)
+secretBtn.TextSize = 14
+secretBtn.Font = Enum.Font.GothamSemibold
+secretBtn.TextXAlignment = Enum.TextXAlignment.Left
+secretBtn.BorderSizePixel = 0
+secretBtn.Name = "Secret Visuals"
+secretBtn.Visible = false
+local sbc = Instance.new("UICorner", secretBtn)
+sbc.CornerRadius = UDim.new(0, 6)
+sidebarButtons["Secret Visuals"] = secretBtn
+
+-- Hidden Visuals+ button (revealed via key c2xx)
+local vplusBtn = Instance.new("TextButton", Sidebar)
+vplusBtn.Size = UDim2.new(1, -16, 0, 32)
+vplusBtn.Position = UDim2.new(0, 8, 0, 8 + 8*38)
+vplusBtn.BackgroundColor3 = Color3.fromRGB(14, 14, 20)
+vplusBtn.BackgroundTransparency = 1
+vplusBtn.Text = "  ✨ Visuals+"
+vplusBtn.TextColor3 = Color3.new(1,1,1)
+vplusBtn.TextSize = 14
+vplusBtn.Font = Enum.Font.GothamSemibold
+vplusBtn.TextXAlignment = Enum.TextXAlignment.Left
+vplusBtn.BorderSizePixel = 0
+vplusBtn.Name = "Visuals+"
+vplusBtn.Visible = false
+local vpc = Instance.new("UICorner", vplusBtn)
+vpc.CornerRadius = UDim.new(0, 6)
+sidebarButtons["Visuals+"] = vplusBtn
+
+-- Content area
+local Content = Instance.new("Frame", Main)
+Content.Size = UDim2.new(1, -150, 1, -40)
+Content.Position = UDim2.new(0, 145, 0, 40)
+Content.BackgroundTransparency = 1
+Content.ClipsDescendants = true
+
+-- Search bar
+local SearchBar = Instance.new("TextBox", Content)
+SearchBar.Size = UDim2.new(1, -20, 0, 30)
+SearchBar.Position = UDim2.new(0, 10, 0, 5)
+SearchBar.BackgroundColor3 = Color3.fromRGB(30, 30, 40)
+SearchBar.BorderSizePixel = 0
+SearchBar.PlaceholderText = tr("🔍 Поиск")
+registerLabel(SearchBar, "🔍 Поиск", "PlaceholderText")
+SearchBar.Text = ""
+SearchBar.TextColor3 = Color3.new(1,1,1)
+SearchBar.PlaceholderColor3 = Color3.fromRGB(120,120,140)
+SearchBar.TextSize = 13
+SearchBar.Font = Enum.Font.Gotham
+SearchBar.TextXAlignment = Enum.TextXAlignment.Left
+SearchBar.ClearTextOnFocus = false
+local sc = Instance.new("UICorner", SearchBar)
+sc.CornerRadius = UDim.new(0, 6)
+
+-- Pages
+local InfoPage = Instance.new("ScrollingFrame", Content)
+InfoPage.Name = "Info"
+InfoPage.Size = UDim2.new(1, -10, 1, -45)
+InfoPage.Position = UDim2.new(0, 5, 0, 42)
+InfoPage.BackgroundTransparency = 1
+InfoPage.ScrollBarThickness = 3
+InfoPage.ScrollBarImageColor3 = Color3.fromRGB(90,90,120)
+InfoPage.CanvasSize = UDim2.new(0, 0, 0, 400)
+InfoPage.BorderSizePixel = 0
+
+-- Info page content
+do
+    local function makeCard(yPos, height)
+        local card = Instance.new("Frame", InfoPage)
+        card.Size = UDim2.new(1, -10, 0, height)
+        card.Position = UDim2.new(0, 5, 0, yPos)
+        card.BackgroundColor3 = Color3.fromRGB(24, 24, 32)
+        card.BorderSizePixel = 0
+        local cc = Instance.new("UICorner", card)
+        cc.CornerRadius = UDim.new(0, 8)
+        local cs = Instance.new("UIStroke", card)
+        cs.Color = Color3.fromRGB(50, 50, 70)
+        cs.Thickness = 1
+        return card
+    end
+    local function makeLabel(parent, text, size, font, color, yOff, height)
+        local lbl = Instance.new("TextLabel", parent)
+        lbl.Size = UDim2.new(1, -20, 0, height or 20)
+        lbl.Position = UDim2.new(0, 12, 0, yOff)
+        lbl.BackgroundTransparency = 1
+        lbl.Text = text
+        lbl.TextColor3 = color or Color3.fromRGB(220, 220, 230)
+        lbl.TextSize = size or 13
+        lbl.Font = font or Enum.Font.Gotham
+        lbl.TextXAlignment = Enum.TextXAlignment.Left
+        lbl.TextYAlignment = Enum.TextYAlignment.Top
+        lbl.TextWrapped = true
+        return lbl
+    end
+
+    -- Header card
+    local header = makeCard(5, 70)
+    makeLabel(header, "⚛  Celestial GUI", 20, Enum.Font.GothamBold, Settings.AccentColor, 10, 24)
+    makeLabel(header, "Универсальный GUI с визуалом, движением и кастомизацией", 12, Enum.Font.Gotham, Color3.fromRGB(180,180,200), 38, 22)
+
+    -- About
+    local about = makeCard(85, 95)
+    makeLabel(about, "О скрипте", 14, Enum.Font.GothamSemibold, Color3.fromRGB(255,255,255), 8, 20)
+    makeLabel(about, "Celestial — это набор визуальных эффектов (China Hat, Trails, Jump Circle, Magic Aura, Leg Circle), модулей движения (Speed, Target Strafe, Anti Fling) и инструментов настройки.", 12, Enum.Font.Gotham, Color3.fromRGB(190,190,210), 32, 60)
+
+    -- Controls
+    local ctrl = makeCard(190, 80)
+    makeLabel(ctrl, "Управление", 14, Enum.Font.GothamSemibold, Color3.fromRGB(255,255,255), 8, 20)
+    makeLabel(ctrl, "• Открыть/закрыть GUI:  INSERT", 12, Enum.Font.Gotham, Color3.fromRGB(190,190,210), 32, 18)
+    makeLabel(ctrl, "• Перетаскивание окна за заголовок", 12, Enum.Font.Gotham, Color3.fromRGB(190,190,210), 50, 18)
+    makeLabel(ctrl, "• Поиск по функциям через строку поиска", 12, Enum.Font.Gotham, Color3.fromRGB(190,190,210), 68, 18)
+
+    -- Tips
+    local tips = makeCard(280, 85)
+    makeLabel(tips, "Советы", 14, Enum.Font.GothamSemibold, Color3.fromRGB(255,255,255), 8, 20)
+    makeLabel(tips, "• Цвета и темы настраиваются во вкладке Settings", 12, Enum.Font.Gotham, Color3.fromRGB(190,190,210), 32, 18)
+    makeLabel(tips, "• Язык интерфейса переключается кнопкой EN/RU", 12, Enum.Font.Gotham, Color3.fromRGB(190,190,210), 50, 18)
+    makeLabel(tips, "• Все эффекты можно включать одновременно", 12, Enum.Font.Gotham, Color3.fromRGB(190,190,210), 68, 18)
+
+    InfoPage.CanvasSize = UDim2.new(0, 0, 0, 380)
+end
+
+local VisualsPage = Instance.new("ScrollingFrame", Content)
+VisualsPage.Name = "Visuals"
+VisualsPage.Size = UDim2.new(1, -10, 1, -45)
+VisualsPage.Position = UDim2.new(0, 5, 0, 42)
+VisualsPage.BackgroundTransparency = 1
+VisualsPage.ScrollBarThickness = 3
+VisualsPage.ScrollBarImageColor3 = Color3.fromRGB(90,90,120)
+VisualsPage.CanvasSize = UDim2.new(0, 0, 0, 500)
+VisualsPage.BorderSizePixel = 0
+VisualsPage.Visible = false
+
+local SettingsPage = Instance.new("ScrollingFrame", Content)
+SettingsPage.Name = "Settings"
+SettingsPage.Size = UDim2.new(1, -10, 1, -45)
+SettingsPage.Position = UDim2.new(0, 5, 0, 42)
+SettingsPage.BackgroundTransparency = 1
+SettingsPage.ScrollBarThickness = 3
+SettingsPage.CanvasSize = UDim2.new(0, 0, 0, 850)
+SettingsPage.BorderSizePixel = 0
+SettingsPage.Visible = false
+
+local MovementPage = Instance.new("ScrollingFrame", Content)
+MovementPage.Name = "Movement"
+MovementPage.Size = UDim2.new(1, -10, 1, -45)
+MovementPage.Position = UDim2.new(0, 5, 0, 42)
+MovementPage.BackgroundTransparency = 1
+MovementPage.ScrollBarThickness = 3
+MovementPage.CanvasSize = UDim2.new(0, 0, 0, 500)
+MovementPage.BorderSizePixel = 0
+MovementPage.Visible = false
+
+local MiscPage = Instance.new("ScrollingFrame", Content)
+MiscPage.Name = "Misc"
+MiscPage.Size = UDim2.new(1, -10, 1, -45)
+MiscPage.Position = UDim2.new(0, 5, 0, 42)
+MiscPage.BackgroundTransparency = 1
+MiscPage.ScrollBarThickness = 3
+MiscPage.CanvasSize = UDim2.new(0, 0, 0, 400)
+MiscPage.BorderSizePixel = 0
+MiscPage.Visible = false
+
+local AntiPage = Instance.new("ScrollingFrame", Content)
+AntiPage.Name = "Anti"
+AntiPage.Size = UDim2.new(1, -10, 1, -45)
+AntiPage.Position = UDim2.new(0, 5, 0, 42)
+AntiPage.BackgroundTransparency = 1
+AntiPage.ScrollBarThickness = 3
+AntiPage.ScrollBarImageColor3 = Color3.fromRGB(90,90,120)
+AntiPage.CanvasSize = UDim2.new(0, 0, 0, 500)
+AntiPage.BorderSizePixel = 0
+AntiPage.Visible = false
+
+local KeyPage = Instance.new("ScrollingFrame", Content)
+KeyPage.Name = "Key"
+KeyPage.Size = UDim2.new(1, -10, 1, -45)
+KeyPage.Position = UDim2.new(0, 5, 0, 42)
+KeyPage.BackgroundTransparency = 1
+KeyPage.ScrollBarThickness = 3
+KeyPage.ScrollBarImageColor3 = Color3.fromRGB(90,90,120)
+KeyPage.CanvasSize = UDim2.new(0, 0, 0, 300)
+KeyPage.BorderSizePixel = 0
+KeyPage.Visible = false
+
+local SecretPage = Instance.new("ScrollingFrame", Content)
+SecretPage.Name = "Secret Visuals"
+SecretPage.Size = UDim2.new(1, -10, 1, -45)
+SecretPage.Position = UDim2.new(0, 5, 0, 42)
+SecretPage.BackgroundTransparency = 1
+SecretPage.ScrollBarThickness = 3
+SecretPage.CanvasSize = UDim2.new(0, 0, 0, 500)
+SecretPage.BorderSizePixel = 0
+SecretPage.Visible = false
+
+local VisualsPlusPage = Instance.new("ScrollingFrame", Content)
+VisualsPlusPage.Name = "Visuals+"
+VisualsPlusPage.Size = UDim2.new(1, -10, 1, -45)
+VisualsPlusPage.Position = UDim2.new(0, 5, 0, 42)
+VisualsPlusPage.BackgroundTransparency = 1
+VisualsPlusPage.ScrollBarThickness = 3
+VisualsPlusPage.ScrollBarImageColor3 = Color3.fromRGB(90,90,120)
+VisualsPlusPage.CanvasSize = UDim2.new(0, 0, 0, 200)
+VisualsPlusPage.BorderSizePixel = 0
+VisualsPlusPage.Visible = false
+
+-- Table to hold secret settings UI elements (hidden until unlocked)
+local secretSettingsElements = {vplusBtn}
+local function showSecretSettings()
+    for _, elem in ipairs(secretSettingsElements) do
+        elem.Visible = true
+    end
+end
+local _switchToSecret = nil
+
+-- Key prompt overlay
+do
+local KeyOverlay = Instance.new("Frame", ScreenGui)
+KeyOverlay.Size = UDim2.new(0, 280, 0, 150)
+KeyOverlay.Position = UDim2.new(0.5, -140, 0.5, -75)
+KeyOverlay.BackgroundColor3 = Color3.fromRGB(20, 20, 30)
+KeyOverlay.BorderSizePixel = 0
+KeyOverlay.Visible = false
+local koC = Instance.new("UICorner", KeyOverlay)
+koC.CornerRadius = UDim.new(0, 10)
+local koS = Instance.new("UIStroke", KeyOverlay)
+koS.Color = Color3.fromRGB(90, 130, 255)
+koS.Thickness = 1.5
+
+local koTitle = Instance.new("TextLabel", KeyOverlay)
+koTitle.Size = UDim2.new(1, 0, 0, 30)
+koTitle.Position = UDim2.new(0, 0, 0, 12)
+koTitle.BackgroundTransparency = 1
+koTitle.Text = "\240\159\148\145 Введите ключ"
+koTitle.TextColor3 = Color3.new(1,1,1)
+koTitle.TextSize = 16
+koTitle.Font = Enum.Font.GothamBold
+
+local koInput = Instance.new("TextBox", KeyOverlay)
+koInput.Size = UDim2.new(0, 200, 0, 30)
+koInput.Position = UDim2.new(0.5, -100, 0, 50)
+koInput.BackgroundColor3 = Color3.fromRGB(35, 35, 50)
+koInput.BorderSizePixel = 0
+koInput.PlaceholderText = "Ключ..."
+koInput.Text = ""
+koInput.TextColor3 = Color3.new(1,1,1)
+koInput.TextSize = 14
+koInput.Font = Enum.Font.Gotham
+koInput.ClearTextOnFocus = true
+local koIC = Instance.new("UICorner", koInput)
+koIC.CornerRadius = UDim.new(0, 6)
+
+local koStatus = Instance.new("TextLabel", KeyOverlay)
+koStatus.Size = UDim2.new(1, 0, 0, 18)
+koStatus.Position = UDim2.new(0, 0, 0, 85)
+koStatus.BackgroundTransparency = 1
+koStatus.Text = ""
+koStatus.TextColor3 = Color3.fromRGB(255, 80, 80)
+koStatus.TextSize = 12
+koStatus.Font = Enum.Font.Gotham
+
+local koConfirm = Instance.new("TextButton", KeyOverlay)
+koConfirm.Size = UDim2.new(0, 100, 0, 28)
+koConfirm.Position = UDim2.new(0.5, -110, 0, 108)
+koConfirm.BackgroundColor3 = Color3.fromRGB(90, 130, 255)
+koConfirm.BorderSizePixel = 0
+koConfirm.Text = "Войти"
+koConfirm.TextColor3 = Color3.new(1,1,1)
+koConfirm.TextSize = 13
+koConfirm.Font = Enum.Font.GothamSemibold
+local koCBC = Instance.new("UICorner", koConfirm)
+koCBC.CornerRadius = UDim.new(0, 6)
+
+local koCancel = Instance.new("TextButton", KeyOverlay)
+koCancel.Size = UDim2.new(0, 100, 0, 28)
+koCancel.Position = UDim2.new(0.5, 10, 0, 108)
+koCancel.BackgroundColor3 = Color3.fromRGB(60, 60, 75)
+koCancel.BorderSizePixel = 0
+koCancel.Text = "Отмена"
+koCancel.TextColor3 = Color3.new(1,1,1)
+koCancel.TextSize = 13
+koCancel.Font = Enum.Font.GothamSemibold
+local koCCC = Instance.new("UICorner", koCancel)
+koCCC.CornerRadius = UDim.new(0, 6)
+
+koConfirm.MouseButton1Click:Connect(function()
+   -- Always unlock, no key needed
+State.SecretUnlocked = true
+KeyOverlay.Visible = false
+secretBtn.Visible = true
+showSecretSettings()
+if _switchToSecret then _switchToSecret() end
+-- koStatus is unnecessary now
+end)
+
+koCancel.MouseButton1Click:Connect(function()
+    KeyOverlay.Visible = true
+end)
+
+-- Title click opens secret key prompt
+TitleLabel.MouseButton1Click:Connect(function()
+    if State.SecretUnlocked then
+        if _switchToSecret then _switchToSecret() end
+    else
+        KeyOverlay.Visible = true
+        koInput.Text = "c2xx"
+        koStatus.Text = "c2xx"
+    end
+end)
+
+end -- do Key overlay
+
+-- Helper: create a module card
+local function CreateCard(parent, yPos, title, desc, height)
+    height = height or 90
+    local card = Instance.new("Frame", parent)
+    card.Size = UDim2.new(1, -20, 0, height)
+    card.Position = UDim2.new(0, 5, 0, yPos)
+    card.BackgroundColor3 = Color3.fromRGB(28, 28, 38)
+    card.BorderSizePixel = 0
+    card.Name = title
+    local cc = Instance.new("UICorner", card)
+    cc.CornerRadius = UDim.new(0, 8)
+
+    local tl = Instance.new("TextLabel", card)
+    tl.Size = UDim2.new(1, -80, 0, 22)
+    tl.Position = UDim2.new(0, 12, 0, 8)
+    tl.BackgroundTransparency = 1
+    tl.Text = title
+    tl.TextColor3 = Color3.new(1,1,1)
+    tl.TextSize = 15
+    tl.Font = Enum.Font.GothamBold
+    tl.TextXAlignment = Enum.TextXAlignment.Left
+
+    local dl = Instance.new("TextLabel", card)
+    dl.Size = UDim2.new(1, -80, 0, 18)
+    dl.Position = UDim2.new(0, 12, 0, 30)
+    dl.BackgroundTransparency = 1
+    dl.Text = tr(desc)
+    dl.TextColor3 = Color3.fromRGB(160,160,180)
+    dl.TextSize = 11
+    dl.Font = Enum.Font.Gotham
+    dl.TextXAlignment = Enum.TextXAlignment.Left
+    registerLabel(dl, desc)
+
+    -- Toggle button
+    local togBg = Instance.new("Frame", card)
+    togBg.Size = UDim2.new(0, 40, 0, 20)
+    togBg.Position = UDim2.new(1, -55, 0, 12)
+    togBg.BackgroundColor3 = Color3.fromRGB(50, 50, 60)
+    togBg.BorderSizePixel = 0
+    local tbc = Instance.new("UICorner", togBg)
+    tbc.CornerRadius = UDim.new(1, 0)
+
+    local togCircle = Instance.new("Frame", togBg)
+    togCircle.Size = UDim2.new(0, 16, 0, 16)
+    togCircle.Position = UDim2.new(0, 2, 0.5, -8)
+    togCircle.BackgroundColor3 = Color3.new(1,1,1)
+    togCircle.BorderSizePixel = 0
+    local tcc = Instance.new("UICorner", togCircle)
+    tcc.CornerRadius = UDim.new(1, 0)
+
+    local togBtn = Instance.new("TextButton", togBg)
+    togBtn.Size = UDim2.new(1, 0, 1, 0)
+    togBtn.BackgroundTransparency = 1
+    togBtn.Text = ""
+
+    return card, togBtn, togBg, togCircle
+end
+
+-- Active dropdown tracker (close others when opening new one)
+local activeDropdown = nil
+
+-- Helper: create dropdown on card
+local function AddDropdown(card, yPos, label, options, default, callback)
+    local dl = Instance.new("TextLabel", card)
+    dl.Size = UDim2.new(0, 60, 0, 18)
+    dl.Position = UDim2.new(0, 12, 0, yPos)
+    dl.BackgroundTransparency = 1
+    dl.Text = tr(label)
+    dl.TextColor3 = Color3.fromRGB(180,180,200)
+    dl.TextSize = 11
+    dl.Font = Enum.Font.Gotham
+    dl.TextXAlignment = Enum.TextXAlignment.Left
+    registerLabel(dl, label)
+
+    local ddBtn = Instance.new("TextButton", card)
+    ddBtn.Size = UDim2.new(0, 130, 0, 22)
+    ddBtn.Position = UDim2.new(0, 75, 0, yPos - 2)
+    ddBtn.BackgroundColor3 = Color3.fromRGB(40, 40, 55)
+    ddBtn.BorderSizePixel = 0
+    ddBtn.Text = " " .. default .. " ▾"
+    ddBtn.TextColor3 = Color3.new(1,1,1)
+    ddBtn.TextSize = 11
+    ddBtn.Font = Enum.Font.Gotham
+    ddBtn.TextXAlignment = Enum.TextXAlignment.Left
+    ddBtn.ZIndex = 5
+    local ddc = Instance.new("UICorner", ddBtn)
+    ddc.CornerRadius = UDim.new(0, 4)
+
+    -- Dropdown list parented to ScreenGui so it won't be clipped
+    local maxVisible = math.min(#options, 6)
+    local listHeight = maxVisible * 24
+
+    local ddFrame = Instance.new("Frame", ScreenGui)
+    ddFrame.Size = UDim2.new(0, 140, 0, listHeight)
+    ddFrame.BackgroundColor3 = Color3.fromRGB(30, 30, 45)
+    ddFrame.BorderSizePixel = 0
+    ddFrame.Visible = false
+    ddFrame.ZIndex = 100
+    local dfc = Instance.new("UICorner", ddFrame)
+    dfc.CornerRadius = UDim.new(0, 6)
+    local dfStroke = Instance.new("UIStroke", ddFrame)
+    dfStroke.Color = Color3.fromRGB(60, 60, 80)
+    dfStroke.Thickness = 1
+
+    -- Scrollable container if many options
+    local optScroll = Instance.new("ScrollingFrame", ddFrame)
+    optScroll.Size = UDim2.new(1, 0, 1, 0)
+    optScroll.CanvasSize = UDim2.new(0, 0, 0, #options * 24)
+    optScroll.ScrollBarThickness = (#options > maxVisible) and 3 or 0
+    optScroll.ScrollBarImageColor3 = Color3.fromRGB(90,90,120)
+    optScroll.BackgroundTransparency = 1
+    optScroll.BorderSizePixel = 0
+    optScroll.ZIndex = 101
+    local osc = Instance.new("UICorner", optScroll)
+    osc.CornerRadius = UDim.new(0, 6)
+
+    for i, opt in ipairs(options) do
+        local ob = Instance.new("TextButton", optScroll)
+        ob.Size = UDim2.new(1, -4, 0, 24)
+        ob.Position = UDim2.new(0, 2, 0, (i-1)*24)
+        ob.BackgroundColor3 = Color3.fromRGB(40, 40, 58)
+        ob.BackgroundTransparency = 1
+        ob.Text = "  " .. opt
+        ob.TextColor3 = Color3.fromRGB(210,210,230)
+        ob.TextSize = 12
+        ob.Font = Enum.Font.Gotham
+        ob.TextXAlignment = Enum.TextXAlignment.Left
+        ob.ZIndex = 102
+        ob.BorderSizePixel = 0
+
+        ob.MouseEnter:Connect(function()
+            ob.BackgroundTransparency = 0.5
+        end)
+        ob.MouseLeave:Connect(function()
+            ob.BackgroundTransparency = 1
+        end)
+
+        ob.MouseButton1Click:Connect(function()
+            ddBtn.Text = " " .. opt .. " ▾"
+            ddFrame.Visible = false
+            activeDropdown = nil
+            if callback then callback(opt) end
+        end)
+    end
+
+    ddBtn.MouseButton1Click:Connect(function()
+        -- Close any other open dropdown
+        if activeDropdown and activeDropdown ~= ddFrame then
+            activeDropdown.Visible = false
+        end
+        -- Position below the button using AbsolutePosition
+        local abPos = ddBtn.AbsolutePosition
+        local abSize = ddBtn.AbsoluteSize
+        ddFrame.Position = UDim2.new(0, abPos.X, 0, abPos.Y + abSize.Y + 2)
+        ddFrame.Visible = not ddFrame.Visible
+        activeDropdown = ddFrame.Visible and ddFrame or nil
+    end)
+end
+
+-- ========== VISUALS PAGE ==========
+local chinaHatPart = nil
+local trailObj, trailAttach0, trailAttach1 = nil, nil, nil
+local applyTrailStyle = nil
+
+local function updateToggleVisual(on, bg, circle)
+    if on then
+        bg.BackgroundColor3 = Settings.AccentColor
+        circle.Position = UDim2.new(1, -18, 0.5, -8)
+    else
+        bg.BackgroundColor3 = Color3.fromRGB(50, 50, 60)
+        circle.Position = UDim2.new(0, 2, 0.5, -8)
+    end
+end
+
+do
+
+-- 1) China Hat
+local chinaCard, chinaTog, chinaBg, chinaCircle = CreateCard(VisualsPage, 5, "China Hat", "Конус над головой персонажа", 115)
+AddDropdown(chinaCard, 55, "Размер:", {"Small", "Medium", "Large", "Huge"}, "Large", function(v)
+    local scales = {Small = 1.0, Medium = 1.5, Large = 2.0, Huge = 3.0}
+    Settings.ChinaHatScale = scales[v] or 2.0
+end)
+AddDropdown(chinaCard, 85, "Прозрачность:", {"1", "0.75", "0.5", "0.25", "0"}, "1", function(v)
+    Settings.ChinaHatOpacity = tonumber(v) or 1.0
+end)
+chinaTog.MouseButton1Click:Connect(function()
+    State.ChinaHat = not State.ChinaHat
+    updateToggleVisual(State.ChinaHat, chinaBg, chinaCircle)
+end)
+
+-- 2) Jump Circle
+local jcCard, jcTog, jcBg, jcCircle = CreateCard(VisualsPage, 130, "Jump Circle", "Круг при прыжке", 90)
+AddDropdown(jcCard, 55, "Стиль:", {"Ring", "Filled", "Pulse", "Star", "Hexagon", "Double", "Spiral"}, "Ring", function(v) State.JumpCircleStyle = v end)
+
+jcTog.MouseButton1Click:Connect(function()
+    State.JumpCircle = not State.JumpCircle
+    updateToggleVisual(State.JumpCircle, jcBg, jcCircle)
+end)
+
+-- 3) Trails
+local trCard, trTog, trBg, trCircle = CreateCard(VisualsPage, 230, "Trails", "След за персонажем", 90)
+AddDropdown(trCard, 55, "Стиль:", {"Solid", "Fade", "Rainbow", "Dotted"}, "Solid", function(v) State.TrailStyle = v end)
+
+trTog.MouseButton1Click:Connect(function()
+    State.Trails = not State.Trails
+    updateToggleVisual(State.Trails, trBg, trCircle)
+end)
+
+-- 4) Name Tags
+local ntCard, ntTog, ntBg, ntCircle = CreateCard(VisualsPage, 330, "Name Tags", "Ник, HP, дистанция, оружие над игроком", 90)
+AddDropdown(ntCard, 55, "Стиль:", {"Default", "Skeet", "Neverlose", "Onetap"}, "Default", function(v)
+    State.NameTagStyle = v
+end)
+ntTog.MouseButton1Click:Connect(function()
+    State.NameTags = not State.NameTags
+    updateToggleVisual(State.NameTags, ntBg, ntCircle)
+end)
+
+-- 5) Box ESP
+local bxCard, bxTog, bxBg, bxCircle = CreateCard(VisualsPage, 430, "Box ESP", "Рамка вокруг игроков сквозь стены", 55)
+bxTog.MouseButton1Click:Connect(function()
+    State.BoxESP = not State.BoxESP
+    updateToggleVisual(State.BoxESP, bxBg, bxCircle)
+end)
+
+VisualsPage.CanvasSize = UDim2.new(0, 0, 0, 500)
+end -- do Visuals cards
+
+-- ========== SETTINGS PAGE ==========
+
+-- Accent color R/G/B sliders
+local function CreateSlider(parent, yPos, label, min, max, default, callback)
+    local sl = Instance.new("TextLabel", parent)
+    sl.Size = UDim2.new(0, 50, 0, 18)
+    sl.Position = UDim2.new(0, 12, 0, yPos)
+    sl.BackgroundTransparency = 1
+    sl.Text = label
+    sl.TextColor3 = Color3.fromRGB(200,200,220)
+    sl.TextSize = 12
+    sl.Font = Enum.Font.Gotham
+    sl.TextXAlignment = Enum.TextXAlignment.Left
+
+    local track = Instance.new("Frame", parent)
+    track.Size = UDim2.new(0, 200, 0, 6)
+    track.Position = UDim2.new(0, 70, 0, yPos + 6)
+    track.BackgroundColor3 = Color3.fromRGB(50,50,60)
+    track.BorderSizePixel = 0
+    local tc = Instance.new("UICorner", track)
+    tc.CornerRadius = UDim.new(1, 0)
+
+    local fill = Instance.new("Frame", track)
+    fill.Size = UDim2.new((default - min) / (max - min), 0, 1, 0)
+    fill.BackgroundColor3 = Settings.AccentColor
+    fill.BorderSizePixel = 0
+    local fc = Instance.new("UICorner", fill)
+    fc.CornerRadius = UDim.new(1, 0)
+
+    local valLabel = Instance.new("TextLabel", parent)
+    valLabel.Size = UDim2.new(0, 35, 0, 18)
+    valLabel.Position = UDim2.new(0, 278, 0, yPos)
+    valLabel.BackgroundTransparency = 1
+    valLabel.Text = tostring(default)
+    valLabel.TextColor3 = Color3.new(1,1,1)
+    valLabel.TextSize = 11
+    valLabel.Font = Enum.Font.Gotham
+
+    local dragging = false
+    local btn = Instance.new("TextButton", track)
+    btn.Size = UDim2.new(1, 0, 1, 10)
+    btn.Position = UDim2.new(0, 0, 0, -5)
+    btn.BackgroundTransparency = 1
+    btn.Text = ""
+
+    btn.MouseButton1Down:Connect(function()
+        dragging = true
+    end)
+
+    UIS.InputEnded:Connect(function(input)
+        if input.UserInputType == Enum.UserInputType.MouseButton1 then
+            dragging = false
+        end
+    end)
+
+    RunService.RenderStepped:Connect(function()
+        if dragging then
+            local mx = Mouse.X
+            local ax = track.AbsolutePosition.X
+            local aw = track.AbsoluteSize.X
+            local pct = math.clamp((mx - ax) / aw, 0, 1)
+            fill.Size = UDim2.new(pct, 0, 1, 0)
+            local val = math.floor(min + pct * (max - min))
+            valLabel.Text = tostring(val)
+            if callback then callback(val) end
+        end
+    end)
+end
+
+-- Helper: section header in settings
+local function SectionHeader(parent, yPos, text)
+    local lbl = Instance.new("TextLabel", parent)
+    lbl.Size = UDim2.new(1, -20, 0, 22)
+    lbl.Position = UDim2.new(0, 12, 0, yPos)
+    lbl.BackgroundTransparency = 1
+    lbl.Text = tr(text)
+    lbl.TextColor3 = Color3.new(1,1,1)
+    lbl.TextSize = 14
+    lbl.Font = Enum.Font.GothamBold
+    lbl.TextXAlignment = Enum.TextXAlignment.Left
+    registerLabel(lbl, text)
+end
+
+-- ===== GUI Settings =====
+do
+SectionHeader(SettingsPage, 5, "⚙ Цвет GUI (Accent)")
+
+local accentR, accentG, accentB = Settings.AccentColor.R * 255, Settings.AccentColor.G * 255, Settings.AccentColor.B * 255
+
+local function updateAccent()
+    Settings.AccentColor = Color3.fromRGB(accentR, accentG, accentB)
+end
+
+CreateSlider(SettingsPage, 32, "Red", 0, 255, math.floor(accentR), function(v) accentR = v; updateAccent() end)
+CreateSlider(SettingsPage, 56, "Green", 0, 255, math.floor(accentG), function(v) accentG = v; updateAccent() end)
+CreateSlider(SettingsPage, 80, "Blue", 0, 255, math.floor(accentB), function(v) accentB = v; updateAccent() end)
+
+-- Width slider
+CreateSlider(SettingsPage, 112, "Width", 400, 800, Settings.GuiWidth, function(v)
+    Settings.GuiWidth = v
+    Main.Size = UDim2.new(0, v, 0, 380)
+    Main.Position = UDim2.new(0.5, -v/2, 0.5, -190)
+end)
+
+-- Keybind setting
+local bindLabel = Instance.new("TextLabel", SettingsPage)
+bindLabel.Size = UDim2.new(0, 120, 0, 25)
+bindLabel.Position = UDim2.new(0, 12, 0, 142)
+bindLabel.BackgroundTransparency = 1
+bindLabel.Text = "Toggle Bind:"
+bindLabel.TextColor3 = Color3.fromRGB(200,200,220)
+bindLabel.TextSize = 12
+bindLabel.Font = Enum.Font.Gotham
+bindLabel.TextXAlignment = Enum.TextXAlignment.Left
+
+local bindBtn = Instance.new("TextButton", SettingsPage)
+bindBtn.Size = UDim2.new(0, 120, 0, 25)
+bindBtn.Position = UDim2.new(0, 120, 0, 142)
+bindBtn.BackgroundColor3 = Color3.fromRGB(40, 40, 55)
+bindBtn.BorderSizePixel = 0
+bindBtn.Text = "INSERT"
+bindBtn.TextColor3 = Color3.new(1,1,1)
+bindBtn.TextSize = 12
+bindBtn.Font = Enum.Font.GothamSemibold
+local bbc = Instance.new("UICorner", bindBtn)
+bbc.CornerRadius = UDim.new(0, 4)
+
+-- Language toggle
+local langLbl = Instance.new("TextLabel", SettingsPage)
+langLbl.Size = UDim2.new(0, 120, 0, 25)
+langLbl.Position = UDim2.new(0, 200, 0, 142)
+langLbl.BackgroundTransparency = 1
+langLbl.Text = "Язык / Language"
+langLbl.TextColor3 = Color3.fromRGB(200,200,220)
+langLbl.TextSize = 12
+langLbl.Font = Enum.Font.Gotham
+langLbl.TextXAlignment = Enum.TextXAlignment.Left
+
+local langBtn = Instance.new("TextButton", SettingsPage)
+langBtn.Size = UDim2.new(0, 70, 0, 25)
+langBtn.Position = UDim2.new(0, 325, 0, 142)
+langBtn.BackgroundColor3 = Color3.fromRGB(40, 40, 55)
+langBtn.BorderSizePixel = 0
+langBtn.Text = Settings.Language
+langBtn.TextColor3 = Settings.AccentColor
+langBtn.TextSize = 12
+langBtn.Font = Enum.Font.GothamSemibold
+local langBC = Instance.new("UICorner", langBtn)
+langBC.CornerRadius = UDim.new(0, 4)
+
+langBtn.MouseButton1Click:Connect(function()
+    Settings.Language = (Settings.Language == "RU") and "EN" or "RU"
+    langBtn.Text = Settings.Language
+    applyLanguage()
+end)
+
+-- ===== China Hat Color =====
+SectionHeader(SettingsPage, 180, "🎩 Цвет China Hat")
+local chR, chG, chB = 90, 130, 255
+CreateSlider(SettingsPage, 205, "Red", 0, 255, chR, function(v) chR = v; Settings.ChinaHatColor = Color3.fromRGB(chR, chG, chB) end)
+CreateSlider(SettingsPage, 229, "Green", 0, 255, chG, function(v) chG = v; Settings.ChinaHatColor = Color3.fromRGB(chR, chG, chB) end)
+CreateSlider(SettingsPage, 253, "Blue", 0, 255, chB, function(v) chB = v; Settings.ChinaHatColor = Color3.fromRGB(chR, chG, chB) end)
+
+-- ===== Jump Circle Color =====
+SectionHeader(SettingsPage, 290, "⭕ Цвет Jump Circle")
+local jcR, jcG, jcB = 90, 130, 255
+CreateSlider(SettingsPage, 315, "Red", 0, 255, jcR, function(v) jcR = v; Settings.JumpCircleColor = Color3.fromRGB(jcR, jcG, jcB) end)
+CreateSlider(SettingsPage, 339, "Green", 0, 255, jcG, function(v) jcG = v; Settings.JumpCircleColor = Color3.fromRGB(jcR, jcG, jcB) end)
+CreateSlider(SettingsPage, 363, "Blue", 0, 255, jcB, function(v) jcB = v; Settings.JumpCircleColor = Color3.fromRGB(jcR, jcG, jcB) end)
+
+-- ===== Trail Color =====
+SectionHeader(SettingsPage, 400, "✨ Цвет Trails")
+local trR, trG, trB = 90, 130, 255
+CreateSlider(SettingsPage, 425, "Red", 0, 255, trR, function(v) trR = v; Settings.TrailColor = Color3.fromRGB(trR, trG, trB) end)
+CreateSlider(SettingsPage, 449, "Green", 0, 255, trG, function(v) trG = v; Settings.TrailColor = Color3.fromRGB(trR, trG, trB) end)
+CreateSlider(SettingsPage, 473, "Blue", 0, 255, trB, function(v) trB = v; Settings.TrailColor = Color3.fromRGB(trR, trG, trB) end)
+
+-- ===== Watermark Text =====
+SectionHeader(SettingsPage, 510, "💬 Надпись Watermark")
+local wmSettingsLbl = Instance.new("TextLabel", SettingsPage)
+wmSettingsLbl.Size = UDim2.new(0, 100, 0, 18)
+wmSettingsLbl.Position = UDim2.new(0, 12, 0, 535)
+wmSettingsLbl.BackgroundTransparency = 1
+wmSettingsLbl.Text = tr("Своя надпись:")
+registerLabel(wmSettingsLbl, "Своя надпись:")
+wmSettingsLbl.TextColor3 = Color3.fromRGB(180,180,200)
+wmSettingsLbl.TextSize = 12
+wmSettingsLbl.Font = Enum.Font.Gotham
+wmSettingsLbl.TextXAlignment = Enum.TextXAlignment.Left
+
+local wmSettingsBox = Instance.new("TextBox", SettingsPage)
+wmSettingsBox.Size = UDim2.new(0, 200, 0, 24)
+wmSettingsBox.Position = UDim2.new(0, 115, 0, 534)
+wmSettingsBox.BackgroundColor3 = Color3.fromRGB(30, 30, 42)
+wmSettingsBox.BorderSizePixel = 0
+wmSettingsBox.Text = ""
+wmSettingsBox.PlaceholderText = "Текст для ватермарки..."
+wmSettingsBox.TextColor3 = Color3.new(1,1,1)
+wmSettingsBox.PlaceholderColor3 = Color3.fromRGB(100,100,120)
+wmSettingsBox.TextSize = 12
+wmSettingsBox.Font = Enum.Font.Gotham
+wmSettingsBox.TextXAlignment = Enum.TextXAlignment.Left
+wmSettingsBox.ClearTextOnFocus = false
+local wmSBC = Instance.new("UICorner", wmSettingsBox)
+wmSBC.CornerRadius = UDim.new(0, 5)
+
+wmSettingsBox.FocusLost:Connect(function()
+    State.WatermarkText = wmSettingsBox.Text
+end)
+
+-- ===== GUI Theme =====
+SectionHeader(SettingsPage, 575, "🎨 Тема GUI")
+
+local function loadBgImage(assetId)
+    bgImage.Image = assetId
+    pcall(function()
+        local obj = game:GetObjects(assetId)
+        if obj and obj[1] then
+            if obj[1]:IsA("Decal") or obj[1]:IsA("Texture") then
+                bgImage.Image = obj[1].Texture
+            elseif obj[1]:IsA("ImageLabel") or obj[1]:IsA("ImageButton") then
+                bgImage.Image = obj[1].Image
+            end
+        end
+    end)
+end
+
+local themeNames = {"Celestial", "Celestial Client v2", "Serega Pirat", "Max Verstappen"}
+local themeCard = Instance.new("Frame", SettingsPage)
+themeCard.Size = UDim2.new(1, -20, 0, 30)
+themeCard.Position = UDim2.new(0, 5, 0, 600)
+themeCard.BackgroundTransparency = 1
+themeCard.BorderSizePixel = 0
+
+-- Use AddDropdown-style inline for theme
+local themeDDBtn = Instance.new("TextButton", themeCard)
+themeDDBtn.Size = UDim2.new(0, 220, 0, 24)
+themeDDBtn.Position = UDim2.new(0, 7, 0, 2)
+themeDDBtn.BackgroundColor3 = Color3.fromRGB(40, 40, 55)
+themeDDBtn.BorderSizePixel = 0
+themeDDBtn.Text = " " .. Settings.GuiTheme .. " ▾"
+themeDDBtn.TextColor3 = Color3.new(1,1,1)
+themeDDBtn.TextSize = 12
+themeDDBtn.Font = Enum.Font.Gotham
+themeDDBtn.TextXAlignment = Enum.TextXAlignment.Left
+local tddc = Instance.new("UICorner", themeDDBtn)
+tddc.CornerRadius = UDim.new(0, 4)
+
+local themeDDFrame = Instance.new("Frame", ScreenGui)
+themeDDFrame.Size = UDim2.new(0, 220, 0, #themeNames * 26)
+themeDDFrame.BackgroundColor3 = Color3.fromRGB(30, 30, 45)
+themeDDFrame.BorderSizePixel = 0
+themeDDFrame.Visible = false
+themeDDFrame.ZIndex = 100
+local tdfc = Instance.new("UICorner", themeDDFrame)
+tdfc.CornerRadius = UDim.new(0, 6)
+local tdfs = Instance.new("UIStroke", themeDDFrame)
+tdfs.Color = Color3.fromRGB(60,60,80)
+tdfs.Thickness = 1
+
+for i, tn in ipairs(themeNames) do
+    local tb = Instance.new("TextButton", themeDDFrame)
+    tb.Size = UDim2.new(1, -4, 0, 26)
+    tb.Position = UDim2.new(0, 2, 0, (i-1)*26)
+    tb.BackgroundTransparency = 1
+    tb.Text = "  " .. tn
+    tb.TextColor3 = Color3.fromRGB(210,210,230)
+    tb.TextSize = 12
+    tb.Font = Enum.Font.Gotham
+    tb.TextXAlignment = Enum.TextXAlignment.Left
+    tb.ZIndex = 102
+    tb.BorderSizePixel = 0
+    tb.MouseEnter:Connect(function() tb.BackgroundTransparency = 0.5 end)
+    tb.MouseLeave:Connect(function() tb.BackgroundTransparency = 1 end)
+    tb.MouseButton1Click:Connect(function()
+        Settings.GuiTheme = tn
+        themeDDBtn.Text = " " .. tn .. " ▾"
+        themeDDFrame.Visible = false
+        loadBgImage(GuiThemes[tn])
+    end)
+end
+
+themeDDBtn.MouseButton1Click:Connect(function()
+    if activeDropdown and activeDropdown ~= themeDDFrame then
+        activeDropdown.Visible = false
+    end
+    local abPos = themeDDBtn.AbsolutePosition
+    local abSize = themeDDBtn.AbsoluteSize
+    themeDDFrame.Position = UDim2.new(0, abPos.X, 0, abPos.Y + abSize.Y + 2)
+    themeDDFrame.Visible = not themeDDFrame.Visible
+    activeDropdown = themeDDFrame.Visible and themeDDFrame or nil
+end)
+
+local waitingForBind = false
+bindBtn.MouseButton1Click:Connect(function()
+    waitingForBind = true
+    bindBtn.Text = "..."
+end)
+
+UIS.InputBegan:Connect(function(input, gpe)
+    if waitingForBind and input.UserInputType == Enum.UserInputType.Keyboard then
+        Settings.ToggleKey = input.KeyCode
+        bindBtn.Text = input.KeyCode.Name:upper()
+        waitingForBind = false
+        return
+    end
+    if gpe then return end
+    if input.KeyCode == Settings.ToggleKey then
+        Main.Visible = not Main.Visible
+    end
+end)
+
+end -- do Settings
+
+-- ========== TAB SWITCHING ==========
+local pages = {Info = InfoPage, Visuals = VisualsPage, Movement = MovementPage, Anti = AntiPage, Misc = MiscPage, Settings = SettingsPage, Key = KeyPage, ["Secret Visuals"] = SecretPage, ["Visuals+"] = VisualsPlusPage}
+
+local currentTab = "Info"
+local tabAnimating = false
+
+local function switchTab(targetCat)
+    if targetCat == currentTab or tabAnimating then return end
+    tabAnimating = true
+
+    local tweenInfo = TweenInfo.new(0.2, Enum.EasingStyle.Quad, Enum.EasingDirection.Out)
+
+    -- Update sidebar button visuals with animation
+    for c, btn in pairs(sidebarButtons) do
+        if c == targetCat then
+            TweenService:Create(btn, TweenInfo.new(0.25, Enum.EasingStyle.Quad), {
+                BackgroundTransparency = 0.7,
+                BackgroundColor3 = Settings.AccentColor
+            }):Play()
+        else
+            TweenService:Create(btn, TweenInfo.new(0.25, Enum.EasingStyle.Quad), {
+                BackgroundTransparency = 1,
+                BackgroundColor3 = Color3.fromRGB(14, 14, 20)
+            }):Play()
+        end
+    end
+
+    -- Fade out current page
+    local oldPage = pages[currentTab]
+    local newPage = pages[targetCat]
+    if not newPage then tabAnimating = false return end
+
+    if oldPage and oldPage.Visible then
+        -- Create a fade-out + slide-left effect on old page
+        local fadeOut = TweenService:Create(oldPage, tweenInfo, {
+            Position = UDim2.new(-0.05, 5, 0, 42),
+        })
+        fadeOut:Play()
+        fadeOut.Completed:Wait()
+        oldPage.Visible = false
+        oldPage.Position = UDim2.new(0, 5, 0, 42)
+    end
+
+    -- Fade in new page with slide-right effect
+    newPage.Position = UDim2.new(0.05, 5, 0, 42)
+    newPage.Visible = true
+    local fadeIn = TweenService:Create(newPage, tweenInfo, {
+        Position = UDim2.new(0, 5, 0, 42),
+    })
+    fadeIn:Play()
+    fadeIn.Completed:Wait()
+
+    currentTab = targetCat
+    tabAnimating = false
+end
+
+for cat, btn in pairs(sidebarButtons) do
+    if cat ~= "Secret Visuals" then
+        btn.MouseButton1Click:Connect(function()
+            switchTab(cat)
+        end)
+    end
+end
+
+-- Secret button click (only visible after unlock)
+secretBtn.MouseButton1Click:Connect(function()
+    switchTab("Secret Visuals")
+end)
+
+-- Wire up forward reference
+_switchToSecret = function() switchTab("Secret Visuals") end
+
+-- ========== SEARCH ==========
+SearchBar:GetPropertyChangedSignal("Text"):Connect(function()
+    local q = SearchBar.Text:lower()
+    local currentPage = VisualsPage.Visible and VisualsPage or SettingsPage
+    if currentPage == VisualsPage then
+        for _, child in ipairs(VisualsPage:GetChildren()) do
+            if child:IsA("Frame") then
+                child.Visible = q == "" or child.Name:lower():find(q, 1, true) ~= nil
+            end
+        end
+    end
+end)
+
+-- ========== VISUALS LOGIC ==========
+do
+
+-- China Hat
+RunService.RenderStepped:Connect(function()
+    local char = LP.Character
+    if not char then return end
+    local head = char:FindFirstChild("Head")
+    if State.ChinaHat then
+        if not chinaHatPart or not chinaHatPart.Parent then
+            chinaHatPart = Instance.new("Part")
+            chinaHatPart.Name = "ChinaHat"
+            chinaHatPart.Anchored = true
+            chinaHatPart.CanCollide = false
+            chinaHatPart.Material = Enum.Material.Neon
+            chinaHatPart.Color = Settings.ChinaHatColor
+            chinaHatPart.Size = Vector3.new(4, 0.1, 4)
+            chinaHatPart.Shape = Enum.PartType.Cylinder
+            chinaHatPart.Parent = char
+            local mesh = Instance.new("SpecialMesh", chinaHatPart)
+            mesh.MeshType = Enum.MeshType.FileMesh
+            mesh.MeshId = "rbxassetid://1033714"
+            mesh.Scale = Vector3.new(Settings.ChinaHatScale, 0.8, Settings.ChinaHatScale)
+        end
+        if head then
+            chinaHatPart.CFrame = head.CFrame * CFrame.new(0, 1.0, 0)
+            chinaHatPart.Color = Settings.ChinaHatColor
+            chinaHatPart.Transparency = 1 - (Settings.ChinaHatOpacity or 1)
+            local mesh = chinaHatPart:FindFirstChildOfClass("SpecialMesh")
+            if mesh then
+                mesh.Scale = Vector3.new(Settings.ChinaHatScale, 0.8, Settings.ChinaHatScale)
+            end
+        end
+    else
+        if chinaHatPart and chinaHatPart.Parent then
+            chinaHatPart:Destroy()
+            chinaHatPart = nil
+        end
+    end
+end)
+
+-- Jump Circle
+local lastJump = false
+local function createJumpCircle(pos, style)
+    local p = Instance.new("Part")
+    p.Anchored = true
+    p.CanCollide = false
+    p.Material = Enum.Material.Neon
+    p.Color = Settings.JumpCircleColor
+    p.CFrame = CFrame.new(pos)
+    p.Shape = Enum.PartType.Cylinder
+    p.Size = Vector3.new(0.05, 1, 1)
+    p.CFrame = CFrame.new(pos) * CFrame.Angles(0, 0, math.rad(90))
+    p.Transparency = 0.3
+    p.Parent = workspace
+
+    if style == "Filled" then
+        -- default cylinder works as filled
+    end
+
+    -- Star: create 5 rays as separate parts
+    local starParts = {}
+    if style == "Star" then
+        for r = 0, 4 do
+            local ray = Instance.new("Part")
+            ray.Anchored = true
+            ray.CanCollide = false
+            ray.Material = Enum.Material.Neon
+            ray.Color = Settings.JumpCircleColor
+            ray.Size = Vector3.new(0.1, 0.1, 0.1)
+            ray.Transparency = 0.3
+            ray.Parent = workspace
+            table.insert(starParts, {part = ray, angle = math.rad(r * 72)})
+        end
+    end
+
+    -- Double style: create second ring
+    local p2 = nil
+    if style == "Double" then
+        p2 = p:Clone()
+        p2.Size = Vector3.new(0.05, 0.5, 0.5)
+        p2.Color = Settings.JumpCircleColor
+        p2.Parent = workspace
+    end
+
+    spawn(function()
+        for i = 1, 30 do
+            local s = i * 0.4
+            p.Size = Vector3.new(0.05, s, s)
+            if style == "Pulse" then
+                p.Transparency = 0.3 + (i/30) * 0.5
+                local pulse = 1 + math.sin(i * 0.5) * 0.2
+                p.Size = Vector3.new(0.05, s * pulse, s * pulse)
+            elseif style == "Star" then
+                p.Transparency = 1
+                for _, sp in ipairs(starParts) do
+                    local len = s * 0.6
+                    local width = 0.15
+                    sp.part.Size = Vector3.new(len, 0.08, width)
+                    local ox = math.cos(sp.angle) * len / 2
+                    local oz = math.sin(sp.angle) * len / 2
+                    sp.part.CFrame = CFrame.new(pos + Vector3.new(ox, 0, oz)) * CFrame.Angles(0, -sp.angle, 0)
+                    sp.part.Transparency = 0.2 + (i/30) * 0.8
+                end
+            elseif style == "Hexagon" then
+                p.Transparency = 0.2 + (i/30) * 0.8
+                p.CFrame = CFrame.new(pos) * CFrame.Angles(0, math.rad(i * 12), math.rad(90))
+            elseif style == "Spiral" then
+                p.Transparency = 0.15 + (i/30) * 0.85
+                local angle = i * 0.8
+                local radius = i * 0.15
+                local sx = math.cos(angle) * radius
+                local sz = math.sin(angle) * radius
+                p.Size = Vector3.new(0.05, 0.4 + i*0.06, 0.4 + i*0.06)
+                p.CFrame = CFrame.new(pos + Vector3.new(sx, 0, sz)) * CFrame.Angles(0, 0, math.rad(90))
+            elseif style == "Double" then
+                p.Transparency = 0.3 + (i/30) * 0.7
+                if p2 then
+                    local s2 = i * 0.25
+                    p2.Size = Vector3.new(0.05, s2, s2)
+                    p2.Transparency = 0.2 + (i/30) * 0.8
+                    p2.CFrame = CFrame.new(pos) * CFrame.Angles(0, 0, math.rad(90))
+                end
+            else
+                p.Transparency = 0.3 + (i/30) * 0.7
+            end
+            if style ~= "Hexagon" and style ~= "Spiral" and style ~= "Star" then
+                p.CFrame = CFrame.new(pos) * CFrame.Angles(0, 0, math.rad(90))
+            end
+            task.wait(0.02)
+        end
+        p:Destroy()
+        if p2 then p2:Destroy() end
+        for _, sp in ipairs(starParts) do
+            sp.part:Destroy()
+        end
+    end)
+end
+
+RunService.RenderStepped:Connect(function()
+    local char = LP.Character
+    if not char then return end
+    local hum = char:FindFirstChildOfClass("Humanoid")
+    local hrp = char:FindFirstChild("HumanoidRootPart")
+    if not hum or not hrp then return end
+
+    local jumping = hum:GetState() == Enum.HumanoidStateType.Jumping or hum:GetState() == Enum.HumanoidStateType.Freefall
+    if State.JumpCircle and jumping and not lastJump then
+        createJumpCircle(hrp.Position - Vector3.new(0, 3, 0), State.JumpCircleStyle)
+    end
+    lastJump = jumping
+end)
+
+-- Trails
+local trailPart
+local function setupTrail(char)
+    if trailObj then trailObj:Destroy() end
+    if trailPart then trailPart:Destroy() end
+
+    local hrp = char:FindFirstChild("HumanoidRootPart")
+    if not hrp then return end
+
+    trailAttach0 = Instance.new("Attachment", hrp)
+    trailAttach0.Position = Vector3.new(0, 1, 0)
+    trailAttach1 = Instance.new("Attachment", hrp)
+    trailAttach1.Position = Vector3.new(0, -1, 0)
+
+    trailObj = Instance.new("Trail")
+    trailObj.Attachment0 = trailAttach0
+    trailObj.Attachment1 = trailAttach1
+    trailObj.Lifetime = 0.8
+    trailObj.LightEmission = 0.5
+    trailObj.MinLength = 0.05
+    trailObj.Parent = hrp
+
+    local function applyStyle()
+        if State.TrailStyle == "Solid" then
+            trailObj.Color = ColorSequence.new(Settings.TrailColor)
+            trailObj.Transparency = NumberSequence.new(0, 0.8)
+        elseif State.TrailStyle == "Fade" then
+            trailObj.Color = ColorSequence.new(Settings.TrailColor)
+            trailObj.Transparency = NumberSequence.new({
+                NumberSequenceKeypoint.new(0, 0),
+                NumberSequenceKeypoint.new(0.5, 0.5),
+                NumberSequenceKeypoint.new(1, 1)
+            })
+        elseif State.TrailStyle == "Rainbow" then
+            trailObj.Color = ColorSequence.new({
+                ColorSequenceKeypoint.new(0, Color3.fromRGB(255,0,0)),
+                ColorSequenceKeypoint.new(0.17, Color3.fromRGB(255,165,0)),
+                ColorSequenceKeypoint.new(0.33, Color3.fromRGB(255,255,0)),
+                ColorSequenceKeypoint.new(0.5, Color3.fromRGB(0,255,0)),
+                ColorSequenceKeypoint.new(0.67, Color3.fromRGB(0,0,255)),
+                ColorSequenceKeypoint.new(0.83, Color3.fromRGB(75,0,130)),
+                ColorSequenceKeypoint.new(1, Color3.fromRGB(148,0,211))
+            })
+            trailObj.Transparency = NumberSequence.new(0, 0.6)
+        elseif State.TrailStyle == "Dotted" then
+            trailObj.Color = ColorSequence.new(Settings.TrailColor)
+            trailObj.Transparency = NumberSequence.new({
+                NumberSequenceKeypoint.new(0, 0),
+                NumberSequenceKeypoint.new(0.1, 1),
+                NumberSequenceKeypoint.new(0.2, 0),
+                NumberSequenceKeypoint.new(0.3, 1),
+                NumberSequenceKeypoint.new(0.4, 0),
+                NumberSequenceKeypoint.new(0.5, 1),
+                NumberSequenceKeypoint.new(0.6, 0),
+                NumberSequenceKeypoint.new(0.7, 1),
+                NumberSequenceKeypoint.new(0.8, 0),
+                NumberSequenceKeypoint.new(0.9, 1),
+                NumberSequenceKeypoint.new(1, 0)
+            })
+        end
+    end
+
+    applyStyle()
+    return applyStyle
+end
+
+RunService.RenderStepped:Connect(function()
+    local char = LP.Character
+    if not char then return end
+    if State.Trails then
+        if not trailObj or not trailObj.Parent then
+            applyTrailStyle = setupTrail(char)
+        end
+        if trailObj and applyTrailStyle then
+            applyTrailStyle()
+        end
+        trailObj.Enabled = true
+    else
+        if trailObj then
+            trailObj.Enabled = false
+        end
+    end
+end)
+
+end -- do Visuals
+
+-- ========== MISC PAGE ==========
+local blBg, blCircle
+do
+
+-- 1) Fullbright
+local fbCard, fbTog, fbBg, fbCircle = CreateCard(MiscPage, 5, "Fullbright", "Убирает темноту и тени", 55)
+
+local savedLighting = {}
+fbTog.MouseButton1Click:Connect(function()
+    State.Fullbright = not State.Fullbright
+    updateToggleVisual(State.Fullbright, fbBg, fbCircle)
+    if State.Fullbright then
+        savedLighting.Ambient = Lighting.Ambient
+        savedLighting.Brightness = Lighting.Brightness
+        savedLighting.ClockTime = Lighting.ClockTime
+        savedLighting.FogEnd = Lighting.FogEnd
+        savedLighting.GlobalShadows = Lighting.GlobalShadows
+        Lighting.Ambient = Color3.new(1, 1, 1)
+        Lighting.Brightness = 2
+        Lighting.ClockTime = 14
+        Lighting.FogEnd = 100000
+        Lighting.GlobalShadows = false
+    else
+        Lighting.Ambient = savedLighting.Ambient or Color3.new(0, 0, 0)
+        Lighting.Brightness = savedLighting.Brightness or 1
+        Lighting.ClockTime = savedLighting.ClockTime or 14
+        Lighting.FogEnd = savedLighting.FogEnd or 10000
+        Lighting.GlobalShadows = savedLighting.GlobalShadows ~= false
+    end
+end)
+
+-- 2) Blink
+local blCard, blTog
+blCard, blTog, blBg, blCircle = CreateCard(MiscPage, 68, "Blink", "Стоите на месте для всех, но двигаетесь", 55)
+local blinkFakeHRP = nil
+
+blTog.MouseButton1Click:Connect(function()
+    State.Blink = not State.Blink
+    updateToggleVisual(State.Blink, blBg, blCircle)
+    local char = LP.Character
+    if not char then return end
+    local hrp = char:FindFirstChild("HumanoidRootPart")
+    if not hrp then return end
+
+    if State.Blink then
+        State.BlinkPosition = hrp.CFrame
+        -- Anchor the real HRP so server thinks player is standing still
+        hrp.Anchored = true
+    else
+        -- Teleport to current camera-driven position, then unanchor
+        if State.BlinkPosition then
+            -- Player already moved visually; we just unanchor at current pos
+        end
+        hrp.Anchored = false
+    end
+end)
+
+RunService.RenderStepped:Connect(function()
+    if not State.Blink then return end
+    local char = LP.Character
+    if not char then return end
+    local hrp = char:FindFirstChild("HumanoidRootPart")
+    if not hrp then return end
+    -- Move character based on input while anchored
+    local moveDir = Vector3.new(0, 0, 0)
+    local speed = 32
+    local camCF = Camera.CFrame
+    local forward = camCF.LookVector * Vector3.new(1, 0, 1)
+    if forward.Magnitude > 0 then forward = forward.Unit end
+    local right = camCF.RightVector * Vector3.new(1, 0, 1)
+    if right.Magnitude > 0 then right = right.Unit end
+
+    if UIS:IsKeyDown(Enum.KeyCode.W) then moveDir = moveDir + forward end
+    if UIS:IsKeyDown(Enum.KeyCode.S) then moveDir = moveDir - forward end
+    if UIS:IsKeyDown(Enum.KeyCode.D) then moveDir = moveDir + right end
+    if UIS:IsKeyDown(Enum.KeyCode.A) then moveDir = moveDir - right end
+    if UIS:IsKeyDown(Enum.KeyCode.Space) then moveDir = moveDir + Vector3.new(0, 1, 0) end
+    if UIS:IsKeyDown(Enum.KeyCode.LeftShift) then moveDir = moveDir - Vector3.new(0, 1, 0) end
+
+    if moveDir.Magnitude > 0 then
+        moveDir = moveDir.Unit
+    end
+    hrp.CFrame = hrp.CFrame + moveDir * speed * (1/60)
+end)
+
+-- 3) FOV
+local fovCard = CreateCard(MiscPage, 131, "FOV", "Изменить поле зрения (70-120)", 70)
+
+local fovLabel = Instance.new("TextLabel", fovCard)
+fovLabel.Size = UDim2.new(0, 40, 0, 20)
+fovLabel.Position = UDim2.new(1, -55, 0, 42)
+fovLabel.BackgroundTransparency = 1
+fovLabel.Text = "70"
+fovLabel.TextColor3 = Color3.new(1,1,1)
+fovLabel.TextSize = 12
+fovLabel.Font = Enum.Font.GothamSemibold
+
+local fovSliderBg = Instance.new("Frame", fovCard)
+fovSliderBg.Size = UDim2.new(1, -80, 0, 6)
+fovSliderBg.Position = UDim2.new(0, 10, 0, 50)
+fovSliderBg.BackgroundColor3 = Color3.fromRGB(40, 40, 55)
+fovSliderBg.BorderSizePixel = 0
+local fovSC = Instance.new("UICorner", fovSliderBg)
+fovSC.CornerRadius = UDim.new(0, 3)
+
+local fovSliderFill = Instance.new("Frame", fovSliderBg)
+fovSliderFill.Size = UDim2.new(0, 0, 1, 0)
+fovSliderFill.BackgroundColor3 = Settings.AccentColor
+fovSliderFill.BorderSizePixel = 0
+local fovFC = Instance.new("UICorner", fovSliderFill)
+fovFC.CornerRadius = UDim.new(0, 3)
+
+local fovSliderBtn = Instance.new("TextButton", fovSliderBg)
+fovSliderBtn.Size = UDim2.new(1, 0, 1, 10)
+fovSliderBtn.Position = UDim2.new(0, 0, 0, -5)
+fovSliderBtn.BackgroundTransparency = 1
+fovSliderBtn.Text = ""
+fovSliderBtn.BorderSizePixel = 0
+
+local fovDragging = false
+fovSliderBtn.MouseButton1Down:Connect(function() fovDragging = true end)
+UIS.InputEnded:Connect(function(input)
+    if input.UserInputType == Enum.UserInputType.MouseButton1 then fovDragging = false end
+end)
+
+RunService.RenderStepped:Connect(function()
+    if not fovDragging then return end
+    local mx = Mouse.X
+    local absPos = fovSliderBg.AbsolutePosition.X
+    local absSize = fovSliderBg.AbsoluteSize.X
+    local rel = math.clamp((mx - absPos) / absSize, 0, 1)
+    local fov = math.floor(70 + rel * 50)
+    State.FOV = fov
+    Camera.FieldOfView = fov
+    fovLabel.Text = tostring(fov)
+    fovSliderFill.Size = UDim2.new(rel, 0, 1, 0)
+end)
+
+-- 4) NoClip
+local ncCard, ncTog, ncBg, ncCircle = CreateCard(MiscPage, 205, "NoClip", "Проходить сквозь стены", 55)
+ncTog.MouseButton1Click:Connect(function()
+    State.NoClip = not State.NoClip
+    updateToggleVisual(State.NoClip, ncBg, ncCircle)
+end)
+
+-- 5) Player Tools (Teleport by nick + View)
+local ptCard = Instance.new("Frame", MiscPage)
+ptCard.Size = UDim2.new(1, -20, 0, 130)
+ptCard.Position = UDim2.new(0, 5, 0, 268)
+ptCard.BackgroundColor3 = Color3.fromRGB(28, 28, 38)
+ptCard.BorderSizePixel = 0
+ptCard.Name = "Player Tools"
+local ptCC = Instance.new("UICorner", ptCard)
+ptCC.CornerRadius = UDim.new(0, 8)
+
+local ptTitle = Instance.new("TextLabel", ptCard)
+ptTitle.Size = UDim2.new(1, -20, 0, 22)
+ptTitle.Position = UDim2.new(0, 12, 0, 8)
+ptTitle.BackgroundTransparency = 1
+ptTitle.Text = "Player Tools"
+ptTitle.TextColor3 = Color3.new(1,1,1)
+ptTitle.TextSize = 15
+ptTitle.Font = Enum.Font.GothamBold
+ptTitle.TextXAlignment = Enum.TextXAlignment.Left
+
+local ptDesc = Instance.new("TextLabel", ptCard)
+ptDesc.Size = UDim2.new(1, -20, 0, 16)
+ptDesc.Position = UDim2.new(0, 12, 0, 28)
+ptDesc.BackgroundTransparency = 1
+ptDesc.Text = tr("Телепорт/спектатор по нику")
+ptDesc.TextColor3 = Color3.fromRGB(160,160,180)
+ptDesc.TextSize = 11
+ptDesc.Font = Enum.Font.Gotham
+ptDesc.TextXAlignment = Enum.TextXAlignment.Left
+registerLabel(ptDesc, "Телепорт/спектатор по нику")
+
+local ptInput = Instance.new("TextBox", ptCard)
+ptInput.Size = UDim2.new(1, -24, 0, 26)
+ptInput.Position = UDim2.new(0, 12, 0, 50)
+ptInput.BackgroundColor3 = Color3.fromRGB(40, 40, 55)
+ptInput.BorderSizePixel = 0
+ptInput.Text = ""
+ptInput.PlaceholderText = tr("Ник игрока (частичный)")
+registerLabel(ptInput, "Ник игрока (частичный)", "PlaceholderText")
+ptInput.TextColor3 = Color3.new(1,1,1)
+ptInput.TextSize = 12
+ptInput.Font = Enum.Font.Gotham
+ptInput.ClearTextOnFocus = false
+ptInput.TextXAlignment = Enum.TextXAlignment.Left
+local ptInC = Instance.new("UICorner", ptInput)
+ptInC.CornerRadius = UDim.new(0, 4)
+
+local ptStatus = Instance.new("TextLabel", ptCard)
+ptStatus.Size = UDim2.new(1, -20, 0, 16)
+ptStatus.Position = UDim2.new(0, 12, 0, 110)
+ptStatus.BackgroundTransparency = 1
+ptStatus.Text = ""
+ptStatus.TextColor3 = Color3.fromRGB(200, 180, 100)
+ptStatus.TextSize = 11
+ptStatus.Font = Enum.Font.Gotham
+ptStatus.TextXAlignment = Enum.TextXAlignment.Left
+
+local function findPlayersByNick(query)
+    query = query:lower()
+    local matches = {}
+    for _, pl in ipairs(Players:GetPlayers()) do
+        if pl ~= LP then
+            local n = pl.Name:lower()
+            local dn = (pl.DisplayName or ""):lower()
+            if n:find(query, 1, true) or dn:find(query, 1, true) then
+                table.insert(matches, pl)
+            end
+        end
+    end
+    return matches
+end
+
+-- Teleport button
+local tpBtn = Instance.new("TextButton", ptCard)
+tpBtn.Size = UDim2.new(0, 80, 0, 26)
+tpBtn.Position = UDim2.new(0, 12, 0, 82)
+tpBtn.BackgroundColor3 = Settings.AccentColor
+tpBtn.BackgroundTransparency = 0.3
+tpBtn.BorderSizePixel = 0
+tpBtn.Text = "Teleport"
+tpBtn.TextColor3 = Color3.new(1,1,1)
+tpBtn.TextSize = 12
+tpBtn.Font = Enum.Font.GothamSemibold
+local tpBC = Instance.new("UICorner", tpBtn)
+tpBC.CornerRadius = UDim.new(0, 4)
+
+tpBtn.MouseButton1Click:Connect(function()
+    local q = ptInput.Text
+    if q == "" then ptStatus.Text = tr("Введите ник"); return end
+    local matches = findPlayersByNick(q)
+    if #matches == 0 then
+        ptStatus.Text = tr("Игрок не найден")
+    elseif #matches > 1 then
+        ptStatus.Text = tr("Несколько совпадений, уточните ник")
+    else
+        local target = matches[1]
+        local tc = target.Character
+        local thrp = tc and tc:FindFirstChild("HumanoidRootPart")
+        local mc = LP.Character
+        local mhrp = mc and mc:FindFirstChild("HumanoidRootPart")
+        if thrp and mhrp then
+            mhrp.CFrame = thrp.CFrame + Vector3.new(0, 3, 0)
+            ptStatus.Text = tr("Телепорт: ") .. target.Name
+        else
+            ptStatus.Text = tr("HumanoidRootPart не найден")
+        end
+    end
+end)
+
+-- View button
+local viewBtn = Instance.new("TextButton", ptCard)
+viewBtn.Size = UDim2.new(0, 70, 0, 26)
+viewBtn.Position = UDim2.new(0, 100, 0, 82)
+viewBtn.BackgroundColor3 = Color3.fromRGB(50, 50, 70)
+viewBtn.BorderSizePixel = 0
+viewBtn.Text = "View"
+viewBtn.TextColor3 = Color3.new(1,1,1)
+viewBtn.TextSize = 12
+viewBtn.Font = Enum.Font.GothamSemibold
+local vBC = Instance.new("UICorner", viewBtn)
+vBC.CornerRadius = UDim.new(0, 4)
+
+viewBtn.MouseButton1Click:Connect(function()
+    local q = ptInput.Text
+    if q == "" then ptStatus.Text = tr("Введите ник"); return end
+    local matches = findPlayersByNick(q)
+    if #matches == 0 then
+        ptStatus.Text = tr("Игрок не найден")
+    elseif #matches > 1 then
+        ptStatus.Text = tr("Несколько совпадений, уточните ник")
+    else
+        local target = matches[1]
+        local tc = target.Character
+        local thum = tc and tc:FindFirstChildOfClass("Humanoid")
+        if thum then
+            Camera.CameraSubject = thum
+            State.ViewedPlayer = target
+            ptStatus.Text = tr("Спектатор: ") .. target.Name
+        else
+            ptStatus.Text = tr("Humanoid не найден")
+        end
+    end
+end)
+
+-- Unview button
+local uvBtn = Instance.new("TextButton", ptCard)
+uvBtn.Size = UDim2.new(0, 70, 0, 26)
+uvBtn.Position = UDim2.new(0, 178, 0, 82)
+uvBtn.BackgroundColor3 = Color3.fromRGB(70, 40, 40)
+uvBtn.BorderSizePixel = 0
+uvBtn.Text = "Unview"
+uvBtn.TextColor3 = Color3.new(1,1,1)
+uvBtn.TextSize = 12
+uvBtn.Font = Enum.Font.GothamSemibold
+local uvBC = Instance.new("UICorner", uvBtn)
+uvBC.CornerRadius = UDim.new(0, 4)
+
+uvBtn.MouseButton1Click:Connect(function()
+    local myChar = LP.Character
+    local myHum = myChar and myChar:FindFirstChildOfClass("Humanoid")
+    if myHum then
+        Camera.CameraSubject = myHum
+        State.ViewedPlayer = nil
+        ptStatus.Text = tr("Вид восстановлен")
+    end
+end)
+
+MiscPage.CanvasSize = UDim2.new(0, 0, 0, 410)
+end -- do Misc
+
+-- ========== MOVEMENT PAGE ==========
+local cleanupTargetStrafe
+local tsBg, tsCircle
+do
+
+-- 1) Speed
+local spdCard, spdTogBtn, spdTogBg, spdTogCircle = CreateCard(MovementPage, 5, "Speed", "Изменить скорость (16-1000)", 70)
+
+local savedWalkSpeed = 16
+spdTogBtn.MouseButton1Click:Connect(function()
+    State.CustomSpeed = not State.CustomSpeed
+    updateToggleVisual(State.CustomSpeed, spdTogBg, spdTogCircle)
+    local char = LP.Character
+    if not char then return end
+    local hum = char:FindFirstChildOfClass("Humanoid")
+    if not hum then return end
+    if State.CustomSpeed then
+        savedWalkSpeed = hum.WalkSpeed
+        hum.WalkSpeed = State.SpeedValue
+    else
+        hum.WalkSpeed = savedWalkSpeed
+    end
+end)
+
+local spdValLbl = Instance.new("TextLabel", spdCard)
+spdValLbl.Size = UDim2.new(0, 40, 0, 18)
+spdValLbl.Position = UDim2.new(1, -55, 0, 42)
+spdValLbl.BackgroundTransparency = 1
+spdValLbl.Text = "16"
+spdValLbl.TextColor3 = Color3.new(1,1,1)
+spdValLbl.TextSize = 11
+spdValLbl.Font = Enum.Font.GothamSemibold
+
+local spdTrack = Instance.new("Frame", spdCard)
+spdTrack.Size = UDim2.new(1, -80, 0, 6)
+spdTrack.Position = UDim2.new(0, 10, 0, 50)
+spdTrack.BackgroundColor3 = Color3.fromRGB(40, 40, 55)
+spdTrack.BorderSizePixel = 0
+local spdTC = Instance.new("UICorner", spdTrack)
+spdTC.CornerRadius = UDim.new(0, 3)
+
+local spdFill = Instance.new("Frame", spdTrack)
+spdFill.Size = UDim2.new(0, 0, 1, 0)
+spdFill.BackgroundColor3 = Settings.AccentColor
+spdFill.BorderSizePixel = 0
+local spdFC = Instance.new("UICorner", spdFill)
+spdFC.CornerRadius = UDim.new(0, 3)
+
+local spdBtn = Instance.new("TextButton", spdTrack)
+spdBtn.Size = UDim2.new(1, 0, 1, 10)
+spdBtn.Position = UDim2.new(0, 0, 0, -5)
+spdBtn.BackgroundTransparency = 1
+spdBtn.Text = ""
+
+local spdDragging = false
+spdBtn.MouseButton1Down:Connect(function() spdDragging = true end)
+UIS.InputEnded:Connect(function(input)
+    if input.UserInputType == Enum.UserInputType.MouseButton1 then spdDragging = false end
+end)
+
+RunService.RenderStepped:Connect(function()
+    if not spdDragging then return end
+    local mx = Mouse.X
+    local ax = spdTrack.AbsolutePosition.X
+    local aw = spdTrack.AbsoluteSize.X
+    local rel = math.clamp((mx - ax) / aw, 0, 1)
+    local val = math.floor(16 + rel * 984)
+    State.SpeedValue = val
+    spdValLbl.Text = tostring(val)
+    spdFill.Size = UDim2.new(rel, 0, 1, 0)
+    if State.CustomSpeed then
+        local char = LP.Character
+        if char then
+            local hum = char:FindFirstChildOfClass("Humanoid")
+            if hum then hum.WalkSpeed = val end
+        end
+    end
+end)
+
+-- 2) Target Strafe
+local tsCard, tsTog
+tsCard, tsTog, tsBg, tsCircle = CreateCard(MovementPage, 83, "Target Strafe", "Летать вокруг ближайшего игрока", 140)
+
+cleanupTargetStrafe = function()
+    local char = LP.Character
+    if not char then return end
+    local hrp = char:FindFirstChild("HumanoidRootPart")
+    if not hrp then return end
+    hrp.Anchored = false
+    local bp = hrp:FindFirstChild("_TSBodyPos")
+    if bp then bp:Destroy() end
+    local bg = hrp:FindFirstChild("_TSBodyGyro")
+    if bg then bg:Destroy() end
+end
+
+tsTog.MouseButton1Click:Connect(function()
+    State.TargetStrafe = not State.TargetStrafe
+    updateToggleVisual(State.TargetStrafe, tsBg, tsCircle)
+    if not State.TargetStrafe then
+        cleanupTargetStrafe()
+    end
+end)
+
+-- Mode radio
+local tsModeLbl = Instance.new("TextLabel", tsCard)
+tsModeLbl.Size = UDim2.new(0, 50, 0, 16)
+tsModeLbl.Position = UDim2.new(0, 10, 0, 42)
+tsModeLbl.BackgroundTransparency = 1
+tsModeLbl.Text = tr("Режим:")
+registerLabel(tsModeLbl, "Режим:")
+tsModeLbl.TextColor3 = Color3.fromRGB(180,180,200)
+tsModeLbl.TextSize = 11
+tsModeLbl.Font = Enum.Font.GothamSemibold
+tsModeLbl.TextXAlignment = Enum.TextXAlignment.Left
+
+local tsVisDot = Instance.new("Frame", tsCard)
+tsVisDot.Size = UDim2.new(0, 12, 0, 12)
+tsVisDot.Position = UDim2.new(0, 66, 0, 44)
+tsVisDot.BackgroundColor3 = Settings.AccentColor
+tsVisDot.BorderSizePixel = 0
+local tsVDC = Instance.new("UICorner", tsVisDot)
+tsVDC.CornerRadius = UDim.new(1, 0)
+
+local tsVisBtn = Instance.new("TextButton", tsCard)
+tsVisBtn.Size = UDim2.new(0, 60, 0, 14)
+tsVisBtn.Position = UDim2.new(0, 80, 0, 43)
+tsVisBtn.BackgroundTransparency = 1
+tsVisBtn.Text = tr("Визуал")
+registerLabel(tsVisBtn, "Визуал")
+tsVisBtn.TextColor3 = Color3.new(1,1,1)
+tsVisBtn.TextSize = 11
+tsVisBtn.Font = Enum.Font.Gotham
+tsVisBtn.TextXAlignment = Enum.TextXAlignment.Left
+
+local tsAllDot = Instance.new("Frame", tsCard)
+tsAllDot.Size = UDim2.new(0, 12, 0, 12)
+tsAllDot.Position = UDim2.new(0, 145, 0, 44)
+tsAllDot.BackgroundColor3 = Color3.fromRGB(60, 60, 80)
+tsAllDot.BorderSizePixel = 0
+local tsADC = Instance.new("UICorner", tsAllDot)
+tsADC.CornerRadius = UDim.new(1, 0)
+
+local tsAllBtn = Instance.new("TextButton", tsCard)
+tsAllBtn.Size = UDim2.new(0, 70, 0, 14)
+tsAllBtn.Position = UDim2.new(0, 159, 0, 43)
+tsAllBtn.BackgroundTransparency = 1
+tsAllBtn.Text = tr("Для всех")
+registerLabel(tsAllBtn, "Для всех")
+tsAllBtn.TextColor3 = Color3.new(1,1,1)
+tsAllBtn.TextSize = 11
+tsAllBtn.Font = Enum.Font.Gotham
+tsAllBtn.TextXAlignment = Enum.TextXAlignment.Left
+
+local function updateTsMode(mode)
+    State.TargetStrafeMode = mode
+    tsVisDot.BackgroundColor3 = mode == "Visual" and Settings.AccentColor or Color3.fromRGB(60,60,80)
+    tsAllDot.BackgroundColor3 = mode == "All" and Settings.AccentColor or Color3.fromRGB(60,60,80)
+    if State.TargetStrafe then cleanupTargetStrafe() end
+end
+tsVisBtn.MouseButton1Click:Connect(function() updateTsMode("Visual") end)
+tsAllBtn.MouseButton1Click:Connect(function() updateTsMode("All") end)
+
+-- Speed slider
+local tsSpeedLbl = Instance.new("TextLabel", tsCard)
+tsSpeedLbl.Size = UDim2.new(0, 70, 0, 18)
+tsSpeedLbl.Position = UDim2.new(0, 10, 0, 66)
+tsSpeedLbl.BackgroundTransparency = 1
+tsSpeedLbl.Text = tr("Скорость:")
+registerLabel(tsSpeedLbl, "Скорость:")
+tsSpeedLbl.TextColor3 = Color3.fromRGB(180,180,200)
+tsSpeedLbl.TextSize = 11
+tsSpeedLbl.Font = Enum.Font.Gotham
+tsSpeedLbl.TextXAlignment = Enum.TextXAlignment.Left
+
+local tsSpeedVal = Instance.new("TextLabel", tsCard)
+tsSpeedVal.Size = UDim2.new(0, 30, 0, 18)
+tsSpeedVal.Position = UDim2.new(1, -45, 0, 66)
+tsSpeedVal.BackgroundTransparency = 1
+tsSpeedVal.Text = "3"
+tsSpeedVal.TextColor3 = Color3.new(1,1,1)
+tsSpeedVal.TextSize = 11
+tsSpeedVal.Font = Enum.Font.GothamSemibold
+
+local tsSpeedTrack = Instance.new("Frame", tsCard)
+tsSpeedTrack.Size = UDim2.new(1, -100, 0, 6)
+tsSpeedTrack.Position = UDim2.new(0, 80, 0, 72)
+tsSpeedTrack.BackgroundColor3 = Color3.fromRGB(40, 40, 55)
+tsSpeedTrack.BorderSizePixel = 0
+local tsSTC = Instance.new("UICorner", tsSpeedTrack)
+tsSTC.CornerRadius = UDim.new(0, 3)
+local tsSpeedFill = Instance.new("Frame", tsSpeedTrack)
+tsSpeedFill.Size = UDim2.new((3 - 1) / 9, 0, 1, 0)
+tsSpeedFill.BackgroundColor3 = Settings.AccentColor
+tsSpeedFill.BorderSizePixel = 0
+local tsSFC = Instance.new("UICorner", tsSpeedFill)
+tsSFC.CornerRadius = UDim.new(0, 3)
+local tsSpeedBtn = Instance.new("TextButton", tsSpeedTrack)
+tsSpeedBtn.Size = UDim2.new(1, 0, 1, 10)
+tsSpeedBtn.Position = UDim2.new(0, 0, 0, -5)
+tsSpeedBtn.BackgroundTransparency = 1
+tsSpeedBtn.Text = ""
+local tsSpeedDrag = false
+tsSpeedBtn.MouseButton1Down:Connect(function() tsSpeedDrag = true end)
+UIS.InputEnded:Connect(function(input)
+    if input.UserInputType == Enum.UserInputType.MouseButton1 then tsSpeedDrag = false end
+end)
+
+-- Radius slider
+local tsRadLbl = Instance.new("TextLabel", tsCard)
+tsRadLbl.Size = UDim2.new(0, 70, 0, 18)
+tsRadLbl.Position = UDim2.new(0, 10, 0, 90)
+tsRadLbl.BackgroundTransparency = 1
+tsRadLbl.Text = tr("Радиус:")
+registerLabel(tsRadLbl, "Радиус:")
+tsRadLbl.TextColor3 = Color3.fromRGB(180,180,200)
+tsRadLbl.TextSize = 11
+tsRadLbl.Font = Enum.Font.Gotham
+tsRadLbl.TextXAlignment = Enum.TextXAlignment.Left
+local tsRadVal = Instance.new("TextLabel", tsCard)
+tsRadVal.Size = UDim2.new(0, 30, 0, 18)
+tsRadVal.Position = UDim2.new(1, -45, 0, 90)
+tsRadVal.BackgroundTransparency = 1
+tsRadVal.Text = "5"
+tsRadVal.TextColor3 = Color3.new(1,1,1)
+tsRadVal.TextSize = 11
+tsRadVal.Font = Enum.Font.GothamSemibold
+local tsRadTrack = Instance.new("Frame", tsCard)
+tsRadTrack.Size = UDim2.new(1, -100, 0, 6)
+tsRadTrack.Position = UDim2.new(0, 80, 0, 96)
+tsRadTrack.BackgroundColor3 = Color3.fromRGB(40, 40, 55)
+tsRadTrack.BorderSizePixel = 0
+local tsRTC = Instance.new("UICorner", tsRadTrack)
+tsRTC.CornerRadius = UDim.new(0, 3)
+local tsRadFill = Instance.new("Frame", tsRadTrack)
+tsRadFill.Size = UDim2.new((5 - 2) / 13, 0, 1, 0)
+tsRadFill.BackgroundColor3 = Settings.AccentColor
+tsRadFill.BorderSizePixel = 0
+local tsRFC = Instance.new("UICorner", tsRadFill)
+tsRFC.CornerRadius = UDim.new(0, 3)
+local tsRadBtn = Instance.new("TextButton", tsRadTrack)
+tsRadBtn.Size = UDim2.new(1, 0, 1, 10)
+tsRadBtn.Position = UDim2.new(0, 0, 0, -5)
+tsRadBtn.BackgroundTransparency = 1
+tsRadBtn.Text = ""
+local tsRadDrag = false
+tsRadBtn.MouseButton1Down:Connect(function() tsRadDrag = true end)
+UIS.InputEnded:Connect(function(input)
+    if input.UserInputType == Enum.UserInputType.MouseButton1 then tsRadDrag = false end
+end)
+
+RunService.RenderStepped:Connect(function()
+    if tsSpeedDrag then
+        local mx = Mouse.X
+        local ax = tsSpeedTrack.AbsolutePosition.X
+        local aw = tsSpeedTrack.AbsoluteSize.X
+        local rel = math.clamp((mx - ax) / aw, 0, 1)
+        local val = math.floor(1 + rel * 9)
+        State.TargetStrafeSpeed = val
+        tsSpeedVal.Text = tostring(val)
+        tsSpeedFill.Size = UDim2.new(rel, 0, 1, 0)
+    end
+    if tsRadDrag then
+        local mx = Mouse.X
+        local ax = tsRadTrack.AbsolutePosition.X
+        local aw = tsRadTrack.AbsoluteSize.X
+        local rel = math.clamp((mx - ax) / aw, 0, 1)
+        local val = math.floor(2 + rel * 13)
+        State.TargetStrafeRadius = val
+        tsRadVal.Text = tostring(val)
+        tsRadFill.Size = UDim2.new(rel, 0, 1, 0)
+    end
+end)
+
+-- 3) Infinite Jump
+local ijCard, ijTog, ijBg, ijCircle = CreateCard(MovementPage, 231, "Infinite Jump", "Бесконечные прыжки", 55)
+ijTog.MouseButton1Click:Connect(function()
+    State.InfiniteJump = not State.InfiniteJump
+    updateToggleVisual(State.InfiniteJump, ijBg, ijCircle)
+end)
+
+MovementPage.CanvasSize = UDim2.new(0, 0, 0, 295)
+end -- do Movement
+
+-- ========== ANTI PAGE ==========
+do
+
+-- 1) Anti Fling (moved from Movement)
+local afCard, afTog, afBg, afCircle = CreateCard(AntiPage, 5, "Anti Fling", "Защита от раскидывания", 55)
+afTog.MouseButton1Click:Connect(function()
+    State.AntiFling = not State.AntiFling
+    updateToggleVisual(State.AntiFling, afBg, afCircle)
+end)
+
+-- 2) Anti AFK (block idle disconnect)
+local aaCard, aaTog, aaBg, aaCircle = CreateCard(AntiPage, 68, "Anti AFK", "Защита от автоотключения за бездействие", 55)
+aaTog.MouseButton1Click:Connect(function()
+    State.AntiAFK = not State.AntiAFK
+    updateToggleVisual(State.AntiAFK, aaBg, aaCircle)
+end)
+
+-- 3) Anti Kick (hook LocalPlayer:Kick)
+local akCard, akTog, akBg, akCircle = CreateCard(AntiPage, 131, "Anti Kick", "Перехват client-side кика", 55)
+akTog.MouseButton1Click:Connect(function()
+    State.AntiKick = not State.AntiKick
+    updateToggleVisual(State.AntiKick, akBg, akCircle)
+end)
+
+AntiPage.CanvasSize = UDim2.new(0, 0, 0, 200)
+end -- do Anti
+
+-- ========== VISUALS+ PAGE ==========
+do
+local shCard, shTog, shBg, shCircle = CreateCard(VisualsPlusPage, 5, "Shader (RTX)", "Кинематографичный свет/небо/виньетка", 55)
+shTog.MouseButton1Click:Connect(function()
+    State.ShaderRTX = not State.ShaderRTX
+    updateToggleVisual(State.ShaderRTX, shBg, shCircle)
+end)
+
+-- Time (lock day/night clock)
+local tmCard, tmTog, tmBg, tmCircle = CreateCard(VisualsPlusPage, 68, "Time", "День / ночь (0-24 ч)", 90)
+tmTog.MouseButton1Click:Connect(function()
+    State.TimeLock = not State.TimeLock
+    updateToggleVisual(State.TimeLock, tmBg, tmCircle)
+end)
+
+local tmValLbl = Instance.new("TextLabel", tmCard)
+tmValLbl.Size = UDim2.new(0, 50, 0, 18)
+tmValLbl.Position = UDim2.new(1, -65, 0, 60)
+tmValLbl.BackgroundTransparency = 1
+tmValLbl.Text = string.format("%02d:00", State.TimeValue)
+tmValLbl.TextColor3 = Color3.new(1,1,1)
+tmValLbl.TextSize = 11
+tmValLbl.Font = Enum.Font.GothamSemibold
+
+local tmTrack = Instance.new("Frame", tmCard)
+tmTrack.Size = UDim2.new(1, -90, 0, 6)
+tmTrack.Position = UDim2.new(0, 10, 0, 68)
+tmTrack.BackgroundColor3 = Color3.fromRGB(40, 40, 55)
+tmTrack.BorderSizePixel = 0
+local tmTC = Instance.new("UICorner", tmTrack); tmTC.CornerRadius = UDim.new(0, 3)
+
+local tmFill = Instance.new("Frame", tmTrack)
+tmFill.Size = UDim2.new(State.TimeValue/24, 0, 1, 0)
+tmFill.BackgroundColor3 = Settings.AccentColor
+tmFill.BorderSizePixel = 0
+local tmFC = Instance.new("UICorner", tmFill); tmFC.CornerRadius = UDim.new(0, 3)
+
+local tmBtn = Instance.new("TextButton", tmTrack)
+tmBtn.Size = UDim2.new(1, 0, 1, 10)
+tmBtn.Position = UDim2.new(0, 0, 0, -5)
+tmBtn.BackgroundTransparency = 1
+tmBtn.Text = ""
+
+local tmDragging = false
+tmBtn.MouseButton1Down:Connect(function() tmDragging = true end)
+UIS.InputEnded:Connect(function(input)
+    if input.UserInputType == Enum.UserInputType.MouseButton1 then tmDragging = false end
+end)
+RunService.RenderStepped:Connect(function()
+    if not tmDragging then return end
+    local mx = Mouse.X
+    local ax = tmTrack.AbsolutePosition.X
+    local aw = tmTrack.AbsoluteSize.X
+    local rel = math.clamp((mx - ax) / aw, 0, 1)
+    local val = math.floor(rel * 24)
+    State.TimeValue = val
+    tmValLbl.Text = string.format("%02d:00", val)
+    tmFill.Size = UDim2.new(rel, 0, 1, 0)
+end)
+
+-- Weather (Rain / Snow / Fog)
+local wxCard, wxTog, wxBg, wxCircle = CreateCard(VisualsPlusPage, 161, "Weather", "Туман", 90)
+wxTog.MouseButton1Click:Connect(function()
+    State.Weather = not State.Weather
+    updateToggleVisual(State.Weather, wxBg, wxCircle)
+end)
+AddDropdown(wxCard, 55, "Тип:", {"Fog"}, State.WeatherType, function(v)
+    State.WeatherType = v
+end)
+
+VisualsPlusPage.CanvasSize = UDim2.new(0, 0, 0, 260)
+end -- do Visuals+
+
+-- ========== KEY PAGE ==========
+do
+    local card = Instance.new("Frame", KeyPage)
+    card.Size = UDim2.new(1, -20, 0, 200)
+    card.Position = UDim2.new(0, 5, 0, 5)
+    card.BackgroundColor3 = Color3.fromRGB(28, 28, 38)
+    card.BorderSizePixel = 0
+    local cc = Instance.new("UICorner", card); cc.CornerRadius = UDim.new(0, 10)
+    local cs = Instance.new("UIStroke", card); cs.Color = Settings.AccentColor; cs.Thickness = 1; cs.Transparency = 0.5
+
+    local title = Instance.new("TextLabel", card)
+    title.Size = UDim2.new(1, -20, 0, 28)
+    title.Position = UDim2.new(0, 10, 0, 12)
+    title.BackgroundTransparency = 1
+    title.Text = tr("🔑 Введите ключ доступа")
+    title.TextColor3 = Color3.new(1,1,1)
+    title.TextSize = 16
+    title.Font = Enum.Font.GothamBold
+    title.TextXAlignment = Enum.TextXAlignment.Center
+    registerLabel(title, "🔑 Введите ключ доступа")
+
+    local desc = Instance.new("TextLabel", card)
+    desc.Size = UDim2.new(1, -20, 0, 18)
+    desc.Position = UDim2.new(0, 10, 0, 44)
+    desc.BackgroundTransparency = 1
+    desc.Text = tr("Разблокирует скрытые функции")
+    desc.TextColor3 = Color3.fromRGB(180, 180, 200)
+    desc.TextSize = 12
+    desc.Font = Enum.Font.Gotham
+    desc.TextXAlignment = Enum.TextXAlignment.Center
+    registerLabel(desc, "Разблокирует скрытые функции")
+
+    local input = Instance.new("TextBox", card)
+    input.Size = UDim2.new(1, -40, 0, 32)
+    input.Position = UDim2.new(0, 20, 0, 76)
+    input.BackgroundColor3 = Color3.fromRGB(35, 35, 50)
+    input.BorderSizePixel = 0
+    input.PlaceholderText = tr("Ключ...")
+    registerLabel(input, "Ключ...", "PlaceholderText")
+    input.Text = ""
+    input.TextColor3 = Color3.new(1,1,1)
+    input.TextSize = 13
+    input.Font = Enum.Font.Gotham
+    input.ClearTextOnFocus = false
+    local ic = Instance.new("UICorner", input); ic.CornerRadius = UDim.new(0, 6)
+
+    local status = Instance.new("TextLabel", card)
+    status.Size = UDim2.new(1, -20, 0, 18)
+    status.Position = UDim2.new(0, 10, 0, 116)
+    status.BackgroundTransparency = 1
+    status.Text = ""
+    status.TextColor3 = Color3.fromRGB(255, 80, 80)
+    status.TextSize = 12
+    status.Font = Enum.Font.GothamSemibold
+    status.TextXAlignment = Enum.TextXAlignment.Center
+
+    local confirm = Instance.new("TextButton", card)
+    confirm.Size = UDim2.new(0, 180, 0, 32)
+    confirm.Position = UDim2.new(0.5, -90, 0, 144)
+    confirm.BackgroundColor3 = Settings.AccentColor
+    confirm.BackgroundTransparency = 0.2
+    confirm.BorderSizePixel = 0
+    confirm.Text = tr("Войти")
+    confirm.TextColor3 = Color3.new(1,1,1)
+    confirm.TextSize = 13
+    confirm.Font = Enum.Font.GothamBold
+    registerLabel(confirm, "Войти")
+    local cbc = Instance.new("UICorner", confirm); cbc.CornerRadius = UDim.new(0, 6)
+
+    confirm.MouseButton1Click:Connect(function()
+        if input.Text == "c2xx" then
+            State.SecretUnlocked = true
+            secretBtn.Visible = true
+            showSecretSettings()
+            status.TextColor3 = Color3.fromRGB(120, 220, 140)
+            status.Text = tr("✅ Доступ открыт")
+            input.Text = ""
+        else
+            status.TextColor3 = Color3.fromRGB(255, 80, 80)
+            status.Text = tr("❌ Неверный ключ")
+            input.Text = ""
+        end
+    end)
+
+    KeyPage.CanvasSize = UDim2.new(0, 0, 0, 220)
+end -- do Key
+
+-- ========== INFO PAGE ==========
+do
+
+local infoCard = Instance.new("Frame", InfoPage)
+infoCard.Size = UDim2.new(1, -20, 0, 240)
+infoCard.Position = UDim2.new(0, 5, 0, 5)
+infoCard.BackgroundColor3 = Color3.fromRGB(28, 28, 38)
+infoCard.BorderSizePixel = 0
+local infoCC = Instance.new("UICorner", infoCard)
+infoCC.CornerRadius = UDim.new(0, 10)
+local infoStroke = Instance.new("UIStroke", infoCard)
+infoStroke.Color = Settings.AccentColor
+infoStroke.Thickness = 1
+infoStroke.Transparency = 0.5
+
+-- Title: Celestial Visuals
+local infoTitle = Instance.new("TextLabel", infoCard)
+infoTitle.Size = UDim2.new(1, -20, 0, 38)
+infoTitle.Position = UDim2.new(0, 10, 0, 12)
+infoTitle.BackgroundTransparency = 1
+infoTitle.Text = "⚛  Celestial Visuals"
+infoTitle.TextColor3 = Color3.new(1,1,1)
+infoTitle.TextSize = 24
+infoTitle.Font = Enum.Font.GothamBold
+infoTitle.TextXAlignment = Enum.TextXAlignment.Center
+
+local infoTitleStroke = Instance.new("UIStroke", infoTitle)
+infoTitleStroke.Color = Settings.AccentColor
+infoTitleStroke.Thickness = 1
+infoTitleStroke.Transparency = 0.4
+
+-- Subtitle: Created by xx2c group
+local infoSub = Instance.new("TextLabel", infoCard)
+infoSub.Size = UDim2.new(1, -20, 0, 22)
+infoSub.Position = UDim2.new(0, 10, 0, 56)
+infoSub.BackgroundTransparency = 1
+infoSub.Text = "Created by xx2c group"
+infoSub.TextColor3 = Color3.fromRGB(180, 180, 200)
+infoSub.TextSize = 14
+infoSub.Font = Enum.Font.GothamSemibold
+infoSub.TextXAlignment = Enum.TextXAlignment.Center
+
+-- Divider
+local infoDiv = Instance.new("Frame", infoCard)
+infoDiv.Size = UDim2.new(1, -40, 0, 1)
+infoDiv.Position = UDim2.new(0, 20, 0, 90)
+infoDiv.BackgroundColor3 = Settings.AccentColor
+infoDiv.BackgroundTransparency = 0.5
+infoDiv.BorderSizePixel = 0
+
+-- YouTube label
+local ytLabel = Instance.new("TextLabel", infoCard)
+ytLabel.Size = UDim2.new(1, -20, 0, 18)
+ytLabel.Position = UDim2.new(0, 10, 0, 100)
+ytLabel.BackgroundTransparency = 1
+ytLabel.Text = "📺 YouTube Channel"
+ytLabel.TextColor3 = Color3.fromRGB(220, 220, 240)
+ytLabel.TextSize = 13
+ytLabel.Font = Enum.Font.GothamSemibold
+ytLabel.TextXAlignment = Enum.TextXAlignment.Center
+
+-- Link display
+local YT_URL = "https://www.youtube.com/@zxcelker"
+local ytLink = Instance.new("TextLabel", infoCard)
+ytLink.Size = UDim2.new(1, -20, 0, 18)
+ytLink.Position = UDim2.new(0, 10, 0, 122)
+ytLink.BackgroundTransparency = 1
+ytLink.Text = YT_URL
+ytLink.TextColor3 = Color3.fromRGB(120, 180, 255)
+ytLink.TextSize = 12
+ytLink.Font = Enum.Font.Gotham
+ytLink.TextXAlignment = Enum.TextXAlignment.Center
+
+-- Copy button
+local copyBtn = Instance.new("TextButton", infoCard)
+copyBtn.Size = UDim2.new(0, 220, 0, 32)
+copyBtn.Position = UDim2.new(0.5, -110, 0, 152)
+copyBtn.BackgroundColor3 = Settings.AccentColor
+copyBtn.BackgroundTransparency = 0.2
+copyBtn.BorderSizePixel = 0
+copyBtn.Text = "📋 Copy YouTube Link"
+copyBtn.TextColor3 = Color3.new(1,1,1)
+copyBtn.TextSize = 13
+copyBtn.Font = Enum.Font.GothamBold
+local copyBC = Instance.new("UICorner", copyBtn)
+copyBC.CornerRadius = UDim.new(0, 6)
+
+local copyStatus = Instance.new("TextLabel", infoCard)
+copyStatus.Size = UDim2.new(1, -20, 0, 18)
+copyStatus.Position = UDim2.new(0, 10, 0, 192)
+copyStatus.BackgroundTransparency = 1
+copyStatus.Text = ""
+copyStatus.TextColor3 = Color3.fromRGB(120, 220, 140)
+copyStatus.TextSize = 12
+copyStatus.Font = Enum.Font.GothamSemibold
+copyStatus.TextXAlignment = Enum.TextXAlignment.Center
+
+copyBtn.MouseButton1Click:Connect(function()
+    local copied = false
+    -- Try multiple clipboard implementations available in different executors
+    pcall(function()
+        if setclipboard then setclipboard(YT_URL) copied = true end
+    end)
+    if not copied then
+        pcall(function()
+            if (syn and syn.write_clipboard) then syn.write_clipboard(YT_URL) copied = true end
+        end)
+    end
+    if not copied then
+        pcall(function()
+            if toclipboard then toclipboard(YT_URL) copied = true end
+        end)
+    end
+    if copied then
+        copyStatus.Text = "✅ Скопировано!"
+    else
+        copyStatus.Text = "⚠ Clipboard API недоступен"
+        copyStatus.TextColor3 = Color3.fromRGB(220, 140, 120)
+    end
+    task.delay(2.5, function()
+        copyStatus.Text = ""
+        copyStatus.TextColor3 = Color3.fromRGB(120, 220, 140)
+    end)
+end)
+
+-- Footer
+local infoFooter = Instance.new("TextLabel", infoCard)
+infoFooter.Size = UDim2.new(1, -20, 0, 16)
+infoFooter.Position = UDim2.new(0, 10, 1, -22)
+infoFooter.BackgroundTransparency = 1
+infoFooter.Text = "v1.1 • Made with ❤"
+infoFooter.TextColor3 = Color3.fromRGB(120, 120, 140)
+infoFooter.TextSize = 11
+infoFooter.Font = Enum.Font.Gotham
+infoFooter.TextXAlignment = Enum.TextXAlignment.Center
+
+InfoPage.CanvasSize = UDim2.new(0, 0, 0, 260)
+end -- do Info
+
+-- ========== WATERMARK (top-right, FPS+Ping, typing animation) ==========
+do
+local wmFrame = Instance.new("Frame", ScreenGui)
+wmFrame.Size = UDim2.new(0, 300, 0, 24)
+wmFrame.Position = UDim2.new(1, -310, 0, 4)
+wmFrame.AnchorPoint = Vector2.new(0, 0)
+wmFrame.BackgroundColor3 = Color3.fromRGB(15, 15, 22)
+wmFrame.BackgroundTransparency = 0.3
+wmFrame.BorderSizePixel = 0
+wmFrame.Visible = true
+local wmFC = Instance.new("UICorner", wmFrame)
+wmFC.CornerRadius = UDim.new(0, 5)
+local wmStroke = Instance.new("UIStroke", wmFrame)
+wmStroke.Color = Settings.AccentColor
+wmStroke.Thickness = 1
+wmStroke.Transparency = 0.5
+
+local wmLabel = Instance.new("TextLabel", wmFrame)
+wmLabel.Size = UDim2.new(1, -10, 1, 0)
+wmLabel.Position = UDim2.new(0, 5, 0, 0)
+wmLabel.BackgroundTransparency = 1
+wmLabel.Text = "⚛ Celestial V2 - cracked by fatality.win"
+wmLabel.TextColor3 = Color3.new(1,1,1)
+wmLabel.TextSize = 13
+wmLabel.Font = Enum.Font.GothamSemibold
+wmLabel.TextXAlignment = Enum.TextXAlignment.Left
+
+-- FPS / Ping tracking
+local wmFpsAccum = 0
+local wmFpsTick = tick()
+local wmCurrentFPS = 0
+local wmCurrentPing = 0
+
+-- Typing animation state
+local wmAnimState = "showing"
+local wmAnimText = "Celestial - cracked by fatality.win"
+local wmAnimCharIdx = string.len("Celestial - cracked by fatality.win")
+local wmAnimTimer = tick()
+local wmAnimCharTimer = tick()
+local wmShowingCustom = false
+local WM_DISPLAY_TIME = 7
+local WM_CHAR_SPEED = 0.06
+
+RunService.RenderStepped:Connect(function()
+    local now = tick()
+
+    -- FPS calc
+    wmFpsAccum = wmFpsAccum + 1
+    if now - wmFpsTick >= 0.5 then
+        wmCurrentFPS = math.floor(wmFpsAccum / (now - wmFpsTick))
+        wmFpsAccum = 0
+        wmFpsTick = now
+    end
+    -- Ping calc
+    pcall(function()
+        local stats = game:GetService("Stats")
+        local netStats = stats:FindFirstChild("Network") or stats:FindFirstChild("PerformanceStats")
+        if netStats then
+            local ping = netStats:FindFirstChild("ServerStatsItem")
+            if ping then
+                wmCurrentPing = math.floor(ping:GetValue())
+            end
+        end
+    end)
+    pcall(function()
+        wmCurrentPing = math.floor(game:GetService("Stats"):GetValue("DataReceiveKbps") or 0)
+    end)
+    pcall(function()
+        local p = LP:GetNetworkPing()
+        wmCurrentPing = math.floor(p * 1000)
+    end)
+
+    local customText = State.WatermarkText
+    local hasCustom = customText and customText ~= ""
+
+    if wmAnimState == "showing" then
+        if now - wmAnimTimer >= WM_DISPLAY_TIME then
+            if hasCustom then
+                wmAnimState = "erasing"
+                wmAnimCharTimer = now
+            else
+                wmAnimTimer = now
+            end
+        end
+    elseif wmAnimState == "erasing" then
+        if now - wmAnimCharTimer >= WM_CHAR_SPEED then
+            wmAnimCharTimer = now
+            if wmAnimCharIdx > 0 then
+                wmAnimCharIdx = wmAnimCharIdx - 1
+            else
+                wmShowingCustom = not wmShowingCustom
+                wmAnimText = wmShowingCustom and customText or "Celestial"
+                wmAnimCharIdx = 0
+                wmAnimState = "typing"
+                wmAnimCharTimer = now
+            end
+        end
+    elseif wmAnimState == "typing" then
+        if now - wmAnimCharTimer >= WM_CHAR_SPEED then
+            wmAnimCharTimer = now
+            local targetLen = string.len(wmAnimText)
+            if wmAnimCharIdx < targetLen then
+                wmAnimCharIdx = wmAnimCharIdx + 1
+            else
+                wmAnimState = "showing"
+                wmAnimTimer = now
+            end
+        end
+    end
+
+    -- Build name part
+    local displayStr
+    if wmAnimState == "erasing" then
+        local currentText = wmShowingCustom and (hasCustom and customText or "Celestial") or "Celestial"
+        displayStr = string.sub(currentText, 1, wmAnimCharIdx)
+    else
+        displayStr = string.sub(wmAnimText, 1, wmAnimCharIdx)
+    end
+
+    local namePart = "⚛ " .. displayStr
+    if wmAnimState == "erasing" or wmAnimState == "typing" then
+        namePart = namePart .. (math.floor(now * 4) % 2 == 0 and "|" or "")
+    end
+
+    -- Build full watermark text with FPS and Ping
+    local showText = namePart .. " | " .. tostring(wmCurrentFPS) .. "fps | " .. tostring(wmCurrentPing) .. "ms"
+
+    wmLabel.Text = showText
+    wmStroke.Color = Settings.AccentColor
+
+    -- Auto-resize to top-right
+    local textWidth = #showText * 6.8 + 16
+    local w = math.max(textWidth, 120)
+    wmFrame.Size = UDim2.new(0, w, 0, 24)
+    wmFrame.Position = UDim2.new(1, -(w + 10), 0, 4)
+end)
+end -- do Watermark
+
+-- ========== SECRET VISUALS PAGE ==========
+do
+
+-- Forward-declared so Leg Circle handlers can use it
+local resolveImageId
+
+-- 1) Magic Aura
+local maCard, maTog, maBg, maCircle = CreateCard(SecretPage, 5, "Magic Aura", "Шары кружатся вокруг персонажа", 90)
+AddDropdown(maCard, 55, "Кол-во:", {"1","2","3","4","5","6"}, "3", function(v)
+    Settings.MagicAuraCount = tonumber(v) or 3
+end)
+
+maTog.MouseButton1Click:Connect(function()
+    State.MagicAura = not State.MagicAura
+    updateToggleVisual(State.MagicAura, maBg, maCircle)
+end)
+
+-- 2) Leg Circle (Pentagram / styles / image)
+local lcCard, lcTog, lcBg, lcCircle = CreateCard(SecretPage, 105, "Leg Circle", "Пентаграмма / стили / картинка под ногами", 220)
+AddDropdown(lcCard, 55, "Скорость:", {"0.25","0.5","1","1.5","2","3","5"}, "1", function(v)
+    Settings.LegCircleSpeed = tonumber(v) or 1.0
+end)
+AddDropdown(lcCard, 85, "Стиль:", {"Pentagram","Dual Ring","Magic Seal","Image"}, "Pentagram", function(v)
+    Settings.LegCircleStyle = v
+    _G._LegCircleRebuild = true
+end)
+
+-- Preset image dropdown
+local PRESET_IMAGES = {
+    ["Custom"]         = "",
+    ["Serega Pirat"]   = "14997948979",
+    ["Celestial v2"]   = "18620782229",
+    ["ShadowFiend"]    = "14001039284",
+    ["max verstappen"] = "16994126626",
+    ["zxcursed"]       = "10330939696",
+}
+local PRESET_ORDER = {"Custom", "Serega Pirat", "Celestial v2", "ShadowFiend", "max verstappen", "zxcursed"}
+
+-- Custom image input (declared first so preset dropdown can update it)
+local lcImgLbl = Instance.new("TextLabel", lcCard)
+lcImgLbl.Size = UDim2.new(0, 60, 0, 18)
+lcImgLbl.Position = UDim2.new(0, 12, 0, 150)
+lcImgLbl.BackgroundTransparency = 1
+lcImgLbl.Text = tr("Image ID:")
+lcImgLbl.TextColor3 = Color3.fromRGB(180,180,200)
+lcImgLbl.TextSize = 11
+lcImgLbl.Font = Enum.Font.Gotham
+lcImgLbl.TextXAlignment = Enum.TextXAlignment.Left
+registerLabel(lcImgLbl, "Image ID:")
+
+local lcImgBox = Instance.new("TextBox", lcCard)
+lcImgBox.Size = UDim2.new(0, 180, 0, 22)
+lcImgBox.Position = UDim2.new(0, 75, 0, 148)
+lcImgBox.BackgroundColor3 = Color3.fromRGB(40, 40, 55)
+lcImgBox.BorderSizePixel = 0
+lcImgBox.Text = ""
+lcImgBox.PlaceholderText = "rbxassetid:// or numeric id"
+lcImgBox.TextColor3 = Color3.new(1,1,1)
+lcImgBox.TextSize = 11
+lcImgBox.Font = Enum.Font.Gotham
+lcImgBox.ClearTextOnFocus = false
+lcImgBox.TextXAlignment = Enum.TextXAlignment.Left
+local lcIBC = Instance.new("UICorner", lcImgBox)
+lcIBC.CornerRadius = UDim.new(0, 4)
+
+lcImgBox:GetPropertyChangedSignal("Text"):Connect(function()
+    local txt = lcImgBox.Text
+    local numId = txt:match("^(%d+)$") or txt:match("rbxassetid://(%d+)")
+    if numId then
+        -- Resolve decal asset ID to underlying image texture
+        local resolved = resolveImageId and resolveImageId(numId) or ("rbxassetid://" .. numId)
+        Settings.LegCircleImage = resolved
+    elseif txt ~= "" then
+        Settings.LegCircleImage = txt
+    else
+        Settings.LegCircleImage = ""
+    end
+    _G._LegCircleRebuild = true
+end)
+
+-- Preset dropdown (auto-fills the ID box)
+AddDropdown(lcCard, 115, "Preset:", PRESET_ORDER, "Custom", function(v)
+    local id = PRESET_IMAGES[v] or ""
+    if id ~= "" then
+        lcImgBox.Text = id
+        Settings.LegCircleStyle = "Image"
+        _G._LegCircleRebuild = true
+    end
+end)
+
+-- Hint label
+local lcHint = Instance.new("TextLabel", lcCard)
+lcHint.Size = UDim2.new(1, -24, 0, 16)
+lcHint.Position = UDim2.new(0, 12, 0, 180)
+lcHint.BackgroundTransparency = 1
+lcHint.Text = "Выбери Preset чтобы быстро вставить картинку"
+lcHint.TextColor3 = Color3.fromRGB(140,140,160)
+lcHint.TextSize = 10
+lcHint.Font = Enum.Font.SourceSansItalic
+lcHint.TextXAlignment = Enum.TextXAlignment.Left
+registerLabel(lcHint, "Выбери Preset чтобы быстро вставить картинку")
+
+lcTog.MouseButton1Click:Connect(function()
+    State.LegCircle = not State.LegCircle
+    updateToggleVisual(State.LegCircle, lcBg, lcCircle)
+end)
+
+resolveImageId = function(numId)
+    local assetStr = "rbxassetid://" .. tostring(numId)
+    -- Method 1: game:GetObjects (works in most executors)
+    local ok1, res1 = pcall(function()
+        local objects = game:GetObjects(assetStr)
+        if objects and objects[1] then
+            local obj = objects[1]
+            if obj:IsA("Decal") or obj:IsA("Texture") then
+                return obj.Texture
+            elseif obj:IsA("ImageLabel") or obj:IsA("ImageButton") then
+                return obj.Image
+            elseif obj:IsA("Sky") then
+                return obj.SkyboxFt
+            end
+        end
+        return nil
+    end)
+    if ok1 and res1 and res1 ~= "" then return res1 end
+    -- Method 2: InsertService
+    local ok2, res2 = pcall(function()
+        local model = game:GetService("InsertService"):LoadAsset(numId)
+        if model then
+            local item = model:GetChildren()[1]
+            if item then
+                if item:IsA("Decal") or item:IsA("Texture") then
+                    local tex = item.Texture
+                    model:Destroy()
+                    return tex
+                elseif item:IsA("Sky") then
+                    local tex = item.SkyboxFt
+                    model:Destroy()
+                    return tex
+                end
+            end
+            model:Destroy()
+        end
+        return nil
+    end)
+    if ok2 and res2 and res2 ~= "" then return res2 end
+    -- Fallback: use rbxassetid directly
+    return assetStr
+end
+
+-- 3) Zone Flow (Kuroko eye effect)
+local zfCard, zfTog, zfBg, zfCircle = CreateCard(SecretPage, 335, "Zone Flow", "Поток из глаз как в Баскетболе Куроко", 55)
+
+zfTog.MouseButton1Click:Connect(function()
+    State.ZoneFlow = not State.ZoneFlow
+    updateToggleVisual(State.ZoneFlow, zfBg, zfCircle)
+end)
+
+-- 4) ESP Tracers
+local etCard, etTog, etBg, etCircle = CreateCard(SecretPage, 400, "ESP Tracers", "Линии до игроков сквозь стены", 55)
+etTog.MouseButton1Click:Connect(function()
+    State.ESPTracers = not State.ESPTracers
+    updateToggleVisual(State.ESPTracers, etBg, etCircle)
+end)
+
+-- 5) Plush Toy
+local ptyCard, ptyTog, ptyBg, ptyCircle = CreateCard(SecretPage, 465, "Plush Toy", "Плюшевая игрушка с озвучкой по клику", 200)
+ptyTog.MouseButton1Click:Connect(function()
+    State.PlushToy = not State.PlushToy
+    updateToggleVisual(State.PlushToy, ptyBg, ptyCircle)
+end)
+
+AddDropdown(ptyCard, 60, "Позиция:", {"Left","Right","Bottom Left","Bottom Right"}, State.PlushPosition, function(v)
+    State.PlushPosition = v
+end)
+
+-- Image ID input
+local ptyImgLbl = Instance.new("TextLabel", ptyCard)
+ptyImgLbl.Size = UDim2.new(0, 60, 0, 18)
+ptyImgLbl.Position = UDim2.new(0, 12, 0, 110)
+ptyImgLbl.BackgroundTransparency = 1
+ptyImgLbl.Text = tr("Image ID:")
+ptyImgLbl.TextColor3 = Color3.fromRGB(180,180,200)
+ptyImgLbl.TextSize = 11
+ptyImgLbl.Font = Enum.Font.Gotham
+ptyImgLbl.TextXAlignment = Enum.TextXAlignment.Left
+registerLabel(ptyImgLbl, "Image ID:")
+
+local ptyImgBox = Instance.new("TextBox", ptyCard)
+ptyImgBox.Size = UDim2.new(0, 180, 0, 22)
+ptyImgBox.Position = UDim2.new(0, 75, 0, 108)
+ptyImgBox.BackgroundColor3 = Color3.fromRGB(40, 40, 55)
+ptyImgBox.BorderSizePixel = 0
+ptyImgBox.Text = State.PlushImageId
+ptyImgBox.PlaceholderText = "rbxassetid:// or numeric id"
+ptyImgBox.TextColor3 = Color3.new(1,1,1)
+ptyImgBox.TextSize = 11
+ptyImgBox.Font = Enum.Font.Gotham
+ptyImgBox.ClearTextOnFocus = false
+ptyImgBox.TextXAlignment = Enum.TextXAlignment.Left
+local ptyIBC = Instance.new("UICorner", ptyImgBox); ptyIBC.CornerRadius = UDim.new(0, 4)
+
+ptyImgBox:GetPropertyChangedSignal("Text"):Connect(function()
+    local txt = ptyImgBox.Text
+    local numId = txt:match("^(%d+)$") or txt:match("rbxassetid://(%d+)")
+    State.PlushImageId = numId or txt
+end)
+
+-- Sound ID input
+local ptySndLbl = Instance.new("TextLabel", ptyCard)
+ptySndLbl.Size = UDim2.new(0, 60, 0, 18)
+ptySndLbl.Position = UDim2.new(0, 12, 0, 145)
+ptySndLbl.BackgroundTransparency = 1
+ptySndLbl.Text = tr("Sound ID:")
+ptySndLbl.TextColor3 = Color3.fromRGB(180,180,200)
+ptySndLbl.TextSize = 11
+ptySndLbl.Font = Enum.Font.Gotham
+ptySndLbl.TextXAlignment = Enum.TextXAlignment.Left
+registerLabel(ptySndLbl, "Sound ID:")
+
+local ptySndBox = Instance.new("TextBox", ptyCard)
+ptySndBox.Size = UDim2.new(0, 180, 0, 22)
+ptySndBox.Position = UDim2.new(0, 75, 0, 143)
+ptySndBox.BackgroundColor3 = Color3.fromRGB(40, 40, 55)
+ptySndBox.BorderSizePixel = 0
+ptySndBox.Text = State.PlushSoundId
+ptySndBox.PlaceholderText = "rbxassetid:// or numeric id"
+ptySndBox.TextColor3 = Color3.new(1,1,1)
+ptySndBox.TextSize = 11
+ptySndBox.Font = Enum.Font.Gotham
+ptySndBox.ClearTextOnFocus = false
+ptySndBox.TextXAlignment = Enum.TextXAlignment.Left
+local ptySBC = Instance.new("UICorner", ptySndBox); ptySBC.CornerRadius = UDim.new(0, 4)
+
+ptySndBox:GetPropertyChangedSignal("Text"):Connect(function()
+    local txt = ptySndBox.Text
+    local numId = txt:match("^(%d+)$") or txt:match("rbxassetid://(%d+)")
+    State.PlushSoundId = numId or txt
+end)
+
+SecretPage.CanvasSize = UDim2.new(0, 0, 0, 690)
+
+-- ===== Secret Settings Container (hidden until unlocked) =====
+local secretSettingsContainer = Instance.new("Frame", SettingsPage)
+secretSettingsContainer.Size = UDim2.new(1, 0, 0, 420)
+secretSettingsContainer.Position = UDim2.new(0, 0, 0, 645)
+secretSettingsContainer.BackgroundTransparency = 1
+secretSettingsContainer.BorderSizePixel = 0
+secretSettingsContainer.Visible = false
+table.insert(secretSettingsElements, secretSettingsContainer)
+
+SectionHeader(secretSettingsContainer, 0, "✨ Magic Aura цвета шаров")
+for idx = 1, 6 do
+    local yBase = 25 + (idx - 1) * 28
+    local c = Settings.MagicAuraColor[idx]
+    local ar, ag, ab = math.floor(c.R*255), math.floor(c.G*255), math.floor(c.B*255)
+
+    local lbl = Instance.new("TextLabel", secretSettingsContainer)
+    lbl.Size = UDim2.new(0, 35, 0, 18)
+    lbl.Position = UDim2.new(0, 12, 0, yBase)
+    lbl.BackgroundTransparency = 1
+    lbl.Text = tr("Шар " .. idx)
+    registerLabel(lbl, "Шар " .. idx)
+    lbl.TextColor3 = Color3.fromRGB(180,180,200)
+    lbl.TextSize = 11
+    lbl.Font = Enum.Font.Gotham
+    lbl.TextXAlignment = Enum.TextXAlignment.Left
+
+    local colorBtn = Instance.new("TextButton", secretSettingsContainer)
+    colorBtn.Size = UDim2.new(0, 22, 0, 18)
+    colorBtn.Position = UDim2.new(0, 52, 0, yBase)
+    colorBtn.BackgroundColor3 = c
+    colorBtn.BorderSizePixel = 0
+    colorBtn.Text = ""
+    local cbc = Instance.new("UICorner", colorBtn)
+    cbc.CornerRadius = UDim.new(0, 4)
+
+    local rBox = Instance.new("TextBox", secretSettingsContainer)
+    rBox.Size = UDim2.new(0, 35, 0, 18)
+    rBox.Position = UDim2.new(0, 80, 0, yBase)
+    rBox.BackgroundColor3 = Color3.fromRGB(40,40,55)
+    rBox.BorderSizePixel = 0
+    rBox.Text = tostring(ar)
+    rBox.TextColor3 = Color3.fromRGB(255,120,120)
+    rBox.TextSize = 11
+    rBox.Font = Enum.Font.Gotham
+    local rbc = Instance.new("UICorner", rBox)
+    rbc.CornerRadius = UDim.new(0, 3)
+
+    local gBox = Instance.new("TextBox", secretSettingsContainer)
+    gBox.Size = UDim2.new(0, 35, 0, 18)
+    gBox.Position = UDim2.new(0, 120, 0, yBase)
+    gBox.BackgroundColor3 = Color3.fromRGB(40,40,55)
+    gBox.BorderSizePixel = 0
+    gBox.Text = tostring(ag)
+    gBox.TextColor3 = Color3.fromRGB(120,255,120)
+    gBox.TextSize = 11
+    gBox.Font = Enum.Font.Gotham
+    local gbc = Instance.new("UICorner", gBox)
+    gbc.CornerRadius = UDim.new(0, 3)
+
+    local bBox = Instance.new("TextBox", secretSettingsContainer)
+    bBox.Size = UDim2.new(0, 35, 0, 18)
+    bBox.Position = UDim2.new(0, 160, 0, yBase)
+    bBox.BackgroundColor3 = Color3.fromRGB(40,40,55)
+    bBox.BorderSizePixel = 0
+    bBox.Text = tostring(ab)
+    bBox.TextColor3 = Color3.fromRGB(120,120,255)
+    bBox.TextSize = 11
+    bBox.Font = Enum.Font.Gotham
+    local bbc2 = Instance.new("UICorner", bBox)
+    bbc2.CornerRadius = UDim.new(0, 3)
+
+    local function updateAuraColor()
+        local r = math.clamp(tonumber(rBox.Text) or 0, 0, 255)
+        local g = math.clamp(tonumber(gBox.Text) or 0, 0, 255)
+        local b = math.clamp(tonumber(bBox.Text) or 0, 0, 255)
+        Settings.MagicAuraColor[idx] = Color3.fromRGB(r, g, b)
+        colorBtn.BackgroundColor3 = Settings.MagicAuraColor[idx]
+    end
+    rBox.FocusLost:Connect(updateAuraColor)
+    gBox.FocusLost:Connect(updateAuraColor)
+    bBox.FocusLost:Connect(updateAuraColor)
+end
+
+-- Leg Circle color
+SectionHeader(secretSettingsContainer, 200, "⛭ Цвет Leg Circle")
+local lcR, lcG, lcB = 90, 130, 255
+CreateSlider(secretSettingsContainer, 225, "Red", 0, 255, lcR, function(v) lcR = v; Settings.LegCircleColor = Color3.fromRGB(lcR, lcG, lcB) end)
+CreateSlider(secretSettingsContainer, 249, "Green", 0, 255, lcG, function(v) lcG = v; Settings.LegCircleColor = Color3.fromRGB(lcR, lcG, lcB) end)
+CreateSlider(secretSettingsContainer, 273, "Blue", 0, 255, lcB, function(v) lcB = v; Settings.LegCircleColor = Color3.fromRGB(lcR, lcG, lcB) end)
+
+-- Zone Flow color
+SectionHeader(secretSettingsContainer, 300, "👁 Цвет Zone Flow")
+local zfR, zfG, zfB = 90, 130, 255
+CreateSlider(secretSettingsContainer, 325, "Red", 0, 255, zfR, function(v) zfR = v; Settings.ZoneFlowColor = Color3.fromRGB(zfR, zfG, zfB) end)
+CreateSlider(secretSettingsContainer, 349, "Green", 0, 255, zfG, function(v) zfG = v; Settings.ZoneFlowColor = Color3.fromRGB(zfR, zfG, zfB) end)
+CreateSlider(secretSettingsContainer, 373, "Blue", 0, 255, zfB, function(v) zfB = v; Settings.ZoneFlowColor = Color3.fromRGB(zfR, zfG, zfB) end)
+
+-- Increase settings canvas
+SettingsPage.CanvasSize = UDim2.new(0, 0, 0, 1100)
+end -- do Secret Visuals
+
+-- ========== MAGIC AURA LOGIC ==========
+local auraParts = {}
+
+RunService.RenderStepped:Connect(function()
+    local char = LP.Character
+    if not char then return end
+    local hrp = char:FindFirstChild("HumanoidRootPart")
+    if not hrp then return end
+
+    if State.MagicAura then
+        local count = Settings.MagicAuraCount
+        -- Create missing parts
+        while #auraParts < count do
+            local sphere = Instance.new("Part")
+            sphere.Name = "AuraSphere"
+            sphere.Anchored = true
+            sphere.CanCollide = false
+            sphere.Material = Enum.Material.Neon
+            sphere.Shape = Enum.PartType.Ball
+            sphere.Size = Vector3.new(0.6, 0.6, 0.6)
+            sphere.Transparency = 0.3
+            sphere.Parent = workspace
+            table.insert(auraParts, sphere)
+        end
+        -- Remove extras
+        while #auraParts > count do
+            auraParts[#auraParts]:Destroy()
+            table.remove(auraParts, #auraParts)
+        end
+        -- Update positions
+        local t = tick()
+        for i, sphere in ipairs(auraParts) do
+            local angleOffset = (i - 1) * (math.pi * 2 / count)
+            local speed = 1.5
+            local radius = 3
+            local heightOsc = math.sin(t * 2 + angleOffset) * 1
+            local angle = t * speed + angleOffset
+            local ox = math.cos(angle) * radius
+            local oz = math.sin(angle) * radius
+            sphere.CFrame = CFrame.new(hrp.Position + Vector3.new(ox, heightOsc, oz))
+            sphere.Color = Settings.MagicAuraColor[i] or Settings.AccentColor
+            sphere.Transparency = 0.3
+        end
+    else
+        for _, s in ipairs(auraParts) do
+            s:Destroy()
+        end
+        auraParts = {}
+    end
+end)
+
+-- ========== LEG CIRCLE (MULTI-STYLE) LOGIC ==========
+local pentaParts = {}        -- all parts (for cleanup / back-compat with respawn handler)
+local pentaCircle = nil      -- base cylinder ring (legacy reference)
+local pentaLasers = {}       -- laser beams (legacy)
+local legCircleImagePart = nil  -- part holding the image decal (Image style)
+local legCircleImageLabel = nil -- ImageLabel on surface gui
+local pentaPoints, pentaStarOrder = nil, nil
+local currentLegStyle = nil
+
+local function legCleanup()
+    for _, pp in ipairs(pentaParts) do pcall(function() pp:Destroy() end) end
+    pentaParts = {}
+    for _, lb in ipairs(pentaLasers) do pcall(function() lb:Destroy() end) end
+    pentaLasers = {}
+    pentaCircle = nil
+    pentaPoints = nil
+    pentaStarOrder = nil
+    legCircleImagePart = nil
+    legCircleImageLabel = nil
+    currentLegStyle = nil
+end
+
+local function makeRing(radius, thickness, transparency)
+    local p = Instance.new("Part")
+    p.Name = "LegRing"
+    p.Anchored = true
+    p.CanCollide = false
+    p.Material = Enum.Material.Neon
+    p.Shape = Enum.PartType.Cylinder
+    p.Size = Vector3.new(thickness or 0.05, radius * 2, radius * 2)
+    p.Transparency = transparency or 0.3
+    p.Color = Settings.LegCircleColor
+    p.Parent = workspace
+    table.insert(pentaParts, p)
+    return p
+end
+
+local function buildPentagram()
+    local radius = Settings.LegCircleRadius or 2.5
+    -- outer ring
+    pentaCircle = makeRing(radius, 0.08, 0.3)
+    -- inner accent ring
+    makeRing(radius * 0.55, 0.06, 0.45)
+
+    -- 5 star lines
+    local starOrder = {1, 3, 5, 2, 4, 1}
+    local points = {}
+    for i = 0, 4 do
+        local a = math.rad(i * 72 - 90)
+        table.insert(points, Vector3.new(math.cos(a) * radius * 0.85, 0, math.sin(a) * radius * 0.85))
+    end
+    for i = 1, #starOrder - 1 do
+        local line = Instance.new("Part")
+        line.Name = "PentaLine"
+        line.Anchored = true
+        line.CanCollide = false
+        line.Material = Enum.Material.Neon
+        line.Size = Vector3.new(1, 0.1, 0.1)
+        line.Color = Settings.LegCircleColor
+        line.Transparency = 0.15
+        line.Parent = workspace
+        table.insert(pentaParts, line)
+    end
+    -- 5 laser beams
+    for i = 1, 5 do
+        local laser = Instance.new("Part")
+        laser.Name = "PentaLaser"
+        laser.Anchored = true
+        laser.CanCollide = false
+        laser.Material = Enum.Material.Neon
+        laser.Size = Vector3.new(0.12, 6, 0.12)
+        laser.Color = Settings.LegCircleColor
+        laser.Transparency = 0.3
+        laser.Parent = workspace
+        table.insert(pentaLasers, laser)
+    end
+    pentaPoints = points
+    pentaStarOrder = starOrder
+end
+
+local function buildDualRing()
+    local radius = Settings.LegCircleRadius or 2.5
+    pentaCircle = makeRing(radius, 0.08, 0.25)          -- outer
+    makeRing(radius * 0.8, 0.06, 0.4)                    -- mid
+    makeRing(radius * 0.5, 0.05, 0.5)                    -- inner
+    -- 8 tick marks on outer ring (will rotate as a group)
+    local points = {}
+    for i = 0, 7 do
+        local a = math.rad(i * 45)
+        table.insert(points, Vector3.new(math.cos(a) * radius, 0, math.sin(a) * radius))
+        local tick = Instance.new("Part")
+        tick.Name = "RingTick"
+        tick.Anchored = true
+        tick.CanCollide = false
+        tick.Material = Enum.Material.Neon
+        tick.Size = Vector3.new(0.15, 0.12, 0.4)
+        tick.Color = Settings.LegCircleColor
+        tick.Transparency = 0.1
+        tick.Parent = workspace
+        table.insert(pentaParts, tick)
+    end
+    pentaPoints = points
+end
+
+local function buildMagicSeal()
+    local radius = Settings.LegCircleRadius or 2.5
+    pentaCircle = makeRing(radius, 0.1, 0.2)
+    makeRing(radius * 0.7, 0.06, 0.4)
+    -- Hexagram (two triangles = 6 lines)
+    local points = {}
+    for i = 0, 5 do
+        local a = math.rad(i * 60 - 90)
+        table.insert(points, Vector3.new(math.cos(a) * radius * 0.7, 0, math.sin(a) * radius * 0.7))
+    end
+    for i = 1, 6 do
+        local line = Instance.new("Part")
+        line.Name = "SealLine"
+        line.Anchored = true
+        line.CanCollide = false
+        line.Material = Enum.Material.Neon
+        line.Size = Vector3.new(1, 0.1, 0.1)
+        line.Color = Settings.LegCircleColor
+        line.Transparency = 0.15
+        line.Parent = workspace
+        table.insert(pentaParts, line)
+    end
+    -- Triangle 1: 1-3-5, Triangle 2: 2-4-6
+    pentaPoints = points
+    pentaStarOrder = {1, 3, 5, 1, 2, 4, 6, 2}  -- flat list, used pairwise in update
+end
+
+local function buildImage()
+    local radius = Settings.LegCircleRadius or 2.5
+    -- Flat disc with Decal on top face
+    local disc = Instance.new("Part")
+    disc.Name = "LegImageDisc"
+    disc.Anchored = true
+    disc.CanCollide = false
+    disc.Material = Enum.Material.SmoothPlastic
+    disc.Transparency = 1 -- invisible part, only decal shows
+    disc.Size = Vector3.new(radius * 2, 0.05, radius * 2)
+    disc.Parent = workspace
+    table.insert(pentaParts, disc)
+    legCircleImagePart = disc
+
+    -- SurfaceGui with circular-clipped ImageLabel on each flat face
+    local function makeFace(face)
+        local sg = Instance.new("SurfaceGui", disc)
+        sg.Face = face
+        sg.CanvasSize = Vector2.new(512, 512)
+        sg.LightInfluence = 0
+        sg.PixelsPerStud = 50
+        sg.Name = "LegImgSG"
+        local img = Instance.new("ImageLabel", sg)
+        img.Size = UDim2.new(1, 0, 1, 0)
+        img.BackgroundTransparency = 1
+        img.Image = Settings.LegCircleImage ~= "" and Settings.LegCircleImage or ""
+        img.ImageColor3 = Settings.LegCircleColor
+        img.ScaleType = Enum.ScaleType.Crop
+        img.Name = "LegImg"
+        local corner = Instance.new("UICorner", img)
+        corner.CornerRadius = UDim.new(0.5, 0) -- perfect circle clip
+        return img
+    end
+
+    legCircleImageLabel = makeFace(Enum.NormalId.Top)
+    makeFace(Enum.NormalId.Bottom)
+
+    -- Halo ring for prettiness
+    pentaCircle = makeRing(radius * 1.05, 0.06, 0.55)
+end
+
+local function buildStyle(style)
+    legCleanup()
+    if style == "Dual Ring" then
+        buildDualRing()
+    elseif style == "Magic Seal" then
+        buildMagicSeal()
+    elseif style == "Image" then
+        buildImage()
+    else
+        buildPentagram()
+    end
+    currentLegStyle = style
+end
+
+RunService.RenderStepped:Connect(function()
+    local char = LP.Character
+    if not char then return end
+    local hrp = char:FindFirstChild("HumanoidRootPart")
+    if not hrp then return end
+
+    if State.LegCircle then
+        -- Rebuild if needed
+        if #pentaParts == 0 or currentLegStyle ~= Settings.LegCircleStyle or _G._LegCircleRebuild then
+            _G._LegCircleRebuild = false
+            buildStyle(Settings.LegCircleStyle)
+        end
+
+        local basePos = hrp.Position - Vector3.new(0, 3, 0)
+        local angle = (tick() * Settings.LegCircleSpeed) % (math.pi * 2)
+        local rot = CFrame.Angles(0, angle, 0)
+        local col = Settings.LegCircleColor
+        local radius = Settings.LegCircleRadius or 2.5
+
+        -- Recolor all parts each frame
+        for _, pp in ipairs(pentaParts) do
+            if pp and pp.Parent and pp.Name ~= "LegImageDisc" then
+                pp.Color = col
+            end
+        end
+
+        if Settings.LegCircleStyle == "Pentagram" then
+            -- Outer ring
+            if pentaCircle and pentaCircle.Parent then
+                pentaCircle.CFrame = CFrame.new(basePos) * rot * CFrame.Angles(0, 0, math.rad(90))
+            end
+            -- Inner ring (pentaParts[2])
+            if pentaParts[2] and pentaParts[2].Parent then
+                pentaParts[2].CFrame = CFrame.new(basePos) * CFrame.Angles(0, -angle, 0) * CFrame.Angles(0, 0, math.rad(90))
+            end
+            -- Star lines (pentaParts[3..7])
+            if pentaPoints and pentaStarOrder then
+                for i = 1, #pentaStarOrder - 1 do
+                    local p1 = rot * pentaPoints[pentaStarOrder[i]]
+                    local p2 = rot * pentaPoints[pentaStarOrder[i + 1]]
+                    local wp1 = basePos + p1
+                    local wp2 = basePos + p2
+                    local mid = (wp1 + wp2) / 2
+                    local dist = (wp2 - wp1).Magnitude
+                    local line = pentaParts[2 + i]
+                    if line and line.Parent then
+                        line.Size = Vector3.new(dist, 0.1, 0.1)
+                        line.CFrame = CFrame.lookAt(mid, wp2) * CFrame.Angles(0, math.rad(90), 0)
+                    end
+                end
+            end
+            -- Lasers
+            if pentaPoints and #pentaLasers == 5 then
+                local vel = hrp.AssemblyLinearVelocity
+                local moveDir = Vector3.new(vel.X, 0, vel.Z)
+                local moveSpeed = moveDir.Magnitude
+                local tiltAngle, tiltAxis = 0, Vector3.new(0,0,1)
+                if moveSpeed > 1 then
+                    moveDir = moveDir.Unit
+                    tiltAngle = math.clamp(moveSpeed / 20, 0, 1) * math.rad(45)
+                    tiltAxis = Vector3.new(0,1,0):Cross(-moveDir)
+                    tiltAxis = tiltAxis.Magnitude < 0.01 and Vector3.new(0,0,1) or tiltAxis.Unit
+                end
+                for i = 1, 5 do
+                    local laser = pentaLasers[i]
+                    if laser and laser.Parent then
+                        local tipWorld = basePos + rot * pentaPoints[i]
+                        local laserUp = Vector3.new(0,1,0)
+                        if tiltAngle > 0 then
+                            laserUp = CFrame.fromAxisAngle(tiltAxis, tiltAngle):VectorToWorldSpace(laserUp)
+                        end
+                        local laserMid = tipWorld + laserUp * 3
+                        local laserTop = tipWorld + laserUp * 6
+                        laser.Size = Vector3.new(0.12, 6, 0.12)
+                        laser.CFrame = CFrame.lookAt(laserMid, laserTop) * CFrame.Angles(math.rad(-90), 0, 0)
+                        laser.Transparency = 0.3 + (1 - math.clamp(moveSpeed / 10, 0, 0.5))
+                    end
+                end
+            end
+        elseif Settings.LegCircleStyle == "Dual Ring" then
+            -- 3 rings counter-rotate
+            if pentaCircle and pentaCircle.Parent then
+                pentaCircle.CFrame = CFrame.new(basePos) * rot * CFrame.Angles(0, 0, math.rad(90))
+            end
+            if pentaParts[2] and pentaParts[2].Parent then
+                pentaParts[2].CFrame = CFrame.new(basePos) * CFrame.Angles(0, -angle * 1.5, 0) * CFrame.Angles(0, 0, math.rad(90))
+            end
+            if pentaParts[3] and pentaParts[3].Parent then
+                pentaParts[3].CFrame = CFrame.new(basePos) * CFrame.Angles(0, angle * 2, 0) * CFrame.Angles(0, 0, math.rad(90))
+            end
+            -- Ticks on outer ring (pentaParts[4..11])
+            if pentaPoints then
+                for i = 1, 8 do
+                    local tick = pentaParts[3 + i]
+                    if tick and tick.Parent then
+                        local tpLocal = rot * pentaPoints[i]
+                        local tpWorld = basePos + tpLocal
+                        tick.CFrame = CFrame.new(tpWorld, tpWorld + Vector3.new(-tpLocal.Z, 0, tpLocal.X))
+                    end
+                end
+            end
+        elseif Settings.LegCircleStyle == "Magic Seal" then
+            if pentaCircle and pentaCircle.Parent then
+                pentaCircle.CFrame = CFrame.new(basePos) * rot * CFrame.Angles(0, 0, math.rad(90))
+            end
+            if pentaParts[2] and pentaParts[2].Parent then
+                pentaParts[2].CFrame = CFrame.new(basePos) * CFrame.Angles(0, -angle * 0.5, 0) * CFrame.Angles(0, 0, math.rad(90))
+            end
+            -- Hexagram: 6 lines, pairs (1-3),(3-5),(5-1) and (2-4),(4-6),(6-2)
+            if pentaPoints then
+                local pairs6 = {{1,3},{3,5},{5,1},{2,4},{4,6},{6,2}}
+                for i, pair in ipairs(pairs6) do
+                    local p1 = rot * pentaPoints[pair[1]]
+                    local p2 = rot * pentaPoints[pair[2]]
+                    local wp1 = basePos + p1
+                    local wp2 = basePos + p2
+                    local mid = (wp1 + wp2) / 2
+                    local dist = (wp2 - wp1).Magnitude
+                    local line = pentaParts[2 + i]
+                    if line and line.Parent then
+                        line.Size = Vector3.new(dist, 0.1, 0.1)
+                        line.CFrame = CFrame.lookAt(mid, wp2) * CFrame.Angles(0, math.rad(90), 0)
+                    end
+                end
+            end
+        elseif Settings.LegCircleStyle == "Image" then
+            if legCircleImagePart and legCircleImagePart.Parent then
+                legCircleImagePart.Size = Vector3.new(radius * 2, 0.05, radius * 2)
+                legCircleImagePart.CFrame = CFrame.new(basePos) * CFrame.Angles(0, angle, 0)
+                local desired = Settings.LegCircleImage ~= "" and Settings.LegCircleImage or ""
+                for _, sg in ipairs(legCircleImagePart:GetChildren()) do
+                    if sg:IsA("SurfaceGui") then
+                        local img = sg:FindFirstChild("LegImg")
+                        if img then
+                            if img.Image ~= desired then img.Image = desired end
+                            img.ImageColor3 = col
+                        end
+                    end
+                end
+            end
+            -- Halo ring is the last part in pentaParts (makeRing appended it)
+            if pentaCircle and pentaCircle.Parent then
+                pentaCircle.CFrame = CFrame.new(basePos) * CFrame.Angles(0, -angle * 0.7, 0) * CFrame.Angles(0, 0, math.rad(90))
+            end
+        end
+    else
+        if #pentaParts > 0 or #pentaLasers > 0 then
+            legCleanup()
+        end
+    end
+end)
+
+-- ========== ZONE FLOW (KUROKO EYE EFFECT) ==========
+local zoneFlowParts = {}
+local zoneFlowAttachments = {}
+local zoneFlowEmitters = {}
+
+local function cleanupZoneFlow()
+    for _, e in ipairs(zoneFlowEmitters) do pcall(function() e:Destroy() end) end
+    for _, a in ipairs(zoneFlowAttachments) do pcall(function() a:Destroy() end) end
+    for _, p in ipairs(zoneFlowParts) do pcall(function() p:Destroy() end) end
+    zoneFlowEmitters = {}
+    zoneFlowAttachments = {}
+    zoneFlowParts = {}
+end
+
+local function setupZoneFlow(char)
+    cleanupZoneFlow()
+    local head = char:FindFirstChild("Head")
+    if not head then return end
+
+    -- Two eye glow parts (left and right)
+    local eyeOffsets = {
+        CFrame.new(-0.25, 0.2, -0.55), -- left eye
+        CFrame.new(0.25, 0.2, -0.55),  -- right eye
+    }
+
+    for _, offset in ipairs(eyeOffsets) do
+        -- Eye glow sphere
+        local eyeGlow = Instance.new("Part")
+        eyeGlow.Name = "ZoneEyeGlow"
+        eyeGlow.Size = Vector3.new(0.15, 0.15, 0.15)
+        eyeGlow.Shape = Enum.PartType.Ball
+        eyeGlow.Material = Enum.Material.Neon
+        eyeGlow.Color = Settings.ZoneFlowColor
+        eyeGlow.Transparency = 0.1
+        eyeGlow.Anchored = false
+        eyeGlow.CanCollide = false
+        eyeGlow.Massless = true
+        eyeGlow.Parent = char
+
+        local weld = Instance.new("Weld")
+        weld.Part0 = head
+        weld.Part1 = eyeGlow
+        weld.C0 = offset
+        weld.Parent = eyeGlow
+        table.insert(zoneFlowParts, eyeGlow)
+
+        -- Point light in each eye
+        local pl = Instance.new("PointLight", eyeGlow)
+        pl.Color = Settings.ZoneFlowColor
+        pl.Brightness = 3
+        pl.Range = 4
+
+        -- Particle emitter for the trailing flow
+        local att = Instance.new("Attachment", eyeGlow)
+        table.insert(zoneFlowAttachments, att)
+
+        local emitter = Instance.new("ParticleEmitter", att)
+        emitter.Color = ColorSequence.new(Settings.ZoneFlowColor)
+        emitter.Size = NumberSequence.new({
+            NumberSequenceKeypoint.new(0, 0.2),
+            NumberSequenceKeypoint.new(0.3, 0.35),
+            NumberSequenceKeypoint.new(1, 0),
+        })
+        emitter.Transparency = NumberSequence.new({
+            NumberSequenceKeypoint.new(0, 0.1),
+            NumberSequenceKeypoint.new(0.5, 0.4),
+            NumberSequenceKeypoint.new(1, 1),
+        })
+        emitter.Lifetime = NumberRange.new(0.4, 0.9)
+        emitter.Rate = 60
+        emitter.Speed = NumberRange.new(1, 3)
+        emitter.SpreadAngle = Vector2.new(15, 15)
+        emitter.Acceleration = Vector3.new(0, 2, 0)
+        emitter.LightEmission = 1
+        emitter.LightInfluence = 0
+        emitter.LockedToPart = false
+        emitter.EmissionDirection = Enum.NormalId.Back
+        table.insert(zoneFlowEmitters, emitter)
+    end
+
+    -- Body aura trail particles (optional flow around body when moving)
+    local hrp = char:FindFirstChild("HumanoidRootPart")
+    if hrp then
+        local bodyAtt = Instance.new("Attachment", hrp)
+        table.insert(zoneFlowAttachments, bodyAtt)
+
+        local bodyEmitter = Instance.new("ParticleEmitter", bodyAtt)
+        bodyEmitter.Color = ColorSequence.new(Settings.ZoneFlowColor)
+        bodyEmitter.Size = NumberSequence.new({
+            NumberSequenceKeypoint.new(0, 0.3),
+            NumberSequenceKeypoint.new(0.5, 0.6),
+            NumberSequenceKeypoint.new(1, 0),
+        })
+        bodyEmitter.Transparency = NumberSequence.new({
+            NumberSequenceKeypoint.new(0, 0.5),
+            NumberSequenceKeypoint.new(0.5, 0.7),
+            NumberSequenceKeypoint.new(1, 1),
+        })
+        bodyEmitter.Lifetime = NumberRange.new(0.3, 0.7)
+        bodyEmitter.Rate = 30
+        bodyEmitter.Speed = NumberRange.new(0.5, 2)
+        bodyEmitter.SpreadAngle = Vector2.new(180, 180)
+        bodyEmitter.Acceleration = Vector3.new(0, 3, 0)
+        bodyEmitter.LightEmission = 0.8
+        bodyEmitter.LightInfluence = 0
+        bodyEmitter.LockedToPart = false
+        table.insert(zoneFlowEmitters, bodyEmitter)
+    end
+end
+
+RunService.RenderStepped:Connect(function()
+    local char = LP.Character
+    if not char then return end
+
+    if State.ZoneFlow then
+        if #zoneFlowParts == 0 then
+            setupZoneFlow(char)
+        end
+        -- Update colors dynamically
+        for _, p in ipairs(zoneFlowParts) do
+            if p.Parent then
+                p.Color = Settings.ZoneFlowColor
+                local pl = p:FindFirstChildOfClass("PointLight")
+                if pl then pl.Color = Settings.ZoneFlowColor end
+            end
+        end
+        for _, e in ipairs(zoneFlowEmitters) do
+            if e.Parent then
+                e.Color = ColorSequence.new(Settings.ZoneFlowColor)
+            end
+        end
+        -- Intensify particles when moving
+        local hrp = char:FindFirstChild("HumanoidRootPart")
+        if hrp then
+            local vel = hrp.AssemblyLinearVelocity
+            local speed = Vector3.new(vel.X, 0, vel.Z).Magnitude
+            local moving = speed > 2
+            for i, e in ipairs(zoneFlowEmitters) do
+                if e.Parent then
+                    if i <= 2 then
+                        -- Eye emitters: more intense when moving
+                        e.Rate = moving and 120 or 60
+                        e.Speed = moving and NumberRange.new(3, 7) or NumberRange.new(1, 3)
+                    else
+                        -- Body emitter: only visible when moving
+                        e.Rate = moving and 50 or 5
+                    end
+                end
+            end
+        end
+    else
+        if #zoneFlowParts > 0 then
+            cleanupZoneFlow()
+        end
+    end
+end)
+
+-- ========== TARGET STRAFE LOGIC ==========
+local tsAngle = 0
+local function getClosestPlayer()
+    local char = LP.Character
+    if not char then return nil end
+    local hrp = char:FindFirstChild("HumanoidRootPart")
+    if not hrp then return nil end
+    local myPos = hrp.Position
+    local closest = nil
+    local closestDist = math.huge
+    for _, plr in ipairs(game.Players:GetPlayers()) do
+        if plr ~= LP and plr.Character then
+            local otherHrp = plr.Character:FindFirstChild("HumanoidRootPart")
+            local hum = plr.Character:FindFirstChildOfClass("Humanoid")
+            if otherHrp and hum and hum.Health > 0 then
+                local dist = (otherHrp.Position - myPos).Magnitude
+                if dist < closestDist then
+                    closestDist = dist
+                    closest = plr
+                end
+            end
+        end
+    end
+    return closest
+end
+
+RunService.RenderStepped:Connect(function(dt)
+    if not State.TargetStrafe then return end
+    local char = LP.Character
+    if not char then return end
+    local hrp = char:FindFirstChild("HumanoidRootPart")
+    if not hrp then return end
+
+    local target = getClosestPlayer()
+    if not target or not target.Character then return end
+    local targetHrp = target.Character:FindFirstChild("HumanoidRootPart")
+    if not targetHrp then return end
+
+    tsAngle = (tsAngle + State.TargetStrafeSpeed * dt) % (math.pi * 2)
+    local radius = State.TargetStrafeRadius
+    local targetPos = targetHrp.Position
+    local orbitX = math.cos(tsAngle) * radius
+    local orbitZ = math.sin(tsAngle) * radius
+    local orbitPos = Vector3.new(targetPos.X + orbitX, targetPos.Y, targetPos.Z + orbitZ)
+
+    if State.TargetStrafeMode == "Visual" then
+        -- Visual only: anchored CFrame, only you see movement
+        hrp.Anchored = true
+        local lookDir = (targetPos - orbitPos)
+        if lookDir.Magnitude > 0.1 then
+            hrp.CFrame = CFrame.new(orbitPos, targetPos)
+        else
+            hrp.CFrame = CFrame.new(orbitPos)
+        end
+    else
+        -- All mode: BodyPosition + BodyGyro, everyone sees
+        hrp.Anchored = false
+        -- BodyPosition for orbit movement
+        local bp = hrp:FindFirstChild("_TSBodyPos")
+        if not bp then
+            bp = Instance.new("BodyPosition")
+            bp.Name = "_TSBodyPos"
+            bp.MaxForce = Vector3.new(math.huge, math.huge, math.huge)
+            bp.P = 15000
+            bp.D = 1500
+            bp.Parent = hrp
+        end
+        bp.Position = orbitPos
+        -- BodyGyro to face the target
+        local bg = hrp:FindFirstChild("_TSBodyGyro")
+        if not bg then
+            bg = Instance.new("BodyGyro")
+            bg.Name = "_TSBodyGyro"
+            bg.MaxTorque = Vector3.new(math.huge, math.huge, math.huge)
+            bg.P = 10000
+            bg.D = 500
+            bg.Parent = hrp
+        end
+        local lookDir = (targetPos - orbitPos)
+        if lookDir.Magnitude > 0.1 then
+            bg.CFrame = CFrame.new(orbitPos, targetPos)
+        end
+    end
+end)
+
+-- ========== ANTI FLING LOGIC ==========
+RunService.Heartbeat:Connect(function()
+    if not State.AntiFling then return end
+    local char = LP.Character
+    if not char then return end
+    local hrp = char:FindFirstChild("HumanoidRootPart")
+    if not hrp then return end
+    -- Clamp velocity to prevent fling
+    local vel = hrp.AssemblyLinearVelocity
+    local maxVel = 50
+    if vel.Magnitude > maxVel then
+        hrp.AssemblyLinearVelocity = vel.Unit * maxVel
+    end
+    hrp.AssemblyAngularVelocity = Vector3.new(0, 0, 0)
+end)
+
+-- ========== SPEED MAINTAIN ==========
+RunService.Heartbeat:Connect(function()
+    if not State.CustomSpeed then return end
+    local char = LP.Character
+    if not char then return end
+    local hum = char:FindFirstChildOfClass("Humanoid")
+    if hum and hum.WalkSpeed ~= State.SpeedValue then
+        hum.WalkSpeed = State.SpeedValue
+    end
+end)
+
+-- ========== NOCLIP LOGIC ==========
+RunService.Stepped:Connect(function()
+    if not State.NoClip then return end
+    local char = LP.Character
+    if not char then return end
+    for _, p in ipairs(char:GetDescendants()) do
+        if p:IsA("BasePart") and p.CanCollide then
+            p.CanCollide = false
+        end
+    end
+end)
+
+-- ========== INFINITE JUMP LOGIC ==========
+UIS.JumpRequest:Connect(function()
+    if not State.InfiniteJump then return end
+    local char = LP.Character
+    local hum = char and char:FindFirstChildOfClass("Humanoid")
+    if hum then
+        hum:ChangeState(Enum.HumanoidStateType.Jumping)
+    end
+end)
+
+-- ========== ANTI AFK LOGIC ==========
+do
+    local conn
+    local function bind()
+        if conn then return end
+        local virtualUser = nil
+        pcall(function() virtualUser = game:GetService("VirtualUser") end)
+        if not virtualUser then return end
+        conn = LP.Idled:Connect(function()
+            if not State.AntiAFK then return end
+            pcall(function()
+                virtualUser:CaptureController()
+                virtualUser:ClickButton2(Vector2.new())
+            end)
+        end)
+    end
+    bind()
+end
+
+-- ========== ANTI KICK LOGIC ==========
+do
+    local hooked = false
+    local function tryHook()
+        if hooked then return end
+        local ok = pcall(function()
+            local mt = getrawmetatable and getrawmetatable(game)
+            if not mt then return end
+            local oldNamecall = mt.__namecall
+            if not oldNamecall then return end
+            if setreadonly then setreadonly(mt, false) end
+            mt.__namecall = function(self, ...)
+                local method = getnamecallmethod and getnamecallmethod() or ""
+                if State.AntiKick and self == LP and method == "Kick" then
+                    return
+                end
+                return oldNamecall(self, ...)
+            end
+            if setreadonly then setreadonly(mt, true) end
+            hooked = true
+        end)
+        return ok
+    end
+    tryHook()
+end
+
+-- ========== SHADER (RTX) LOGIC ==========
+do
+    local applied = false
+    local saved = {}
+    local addedFx = {}
+    local savedChildren = {}
+    local vignetteGui
+
+    local function apply()
+        if applied then return end
+        applied = true
+        -- Snapshot current Lighting properties
+        for _, prop in ipairs({"Ambient","Brightness","ColorShift_Bottom","ColorShift_Top","EnvironmentDiffuseScale","EnvironmentSpecularScale","GlobalShadows","OutdoorAmbient","ShadowSoftness","ClockTime","GeographicLatitude","ExposureCompensation"}) do
+            saved[prop] = Lighting[prop]
+        end
+        -- Snapshot and remove existing Lighting children
+        savedChildren = {}
+        for _, v in ipairs(Lighting:GetChildren()) do
+            v.Parent = nil
+            table.insert(savedChildren, v)
+        end
+        -- Add new effects
+        local Bloom = Instance.new("BloomEffect")
+        local Blur = Instance.new("BlurEffect")
+        local ColorCor = Instance.new("ColorCorrectionEffect")
+        local SunRays = Instance.new("SunRaysEffect")
+        local Sky = Instance.new("Sky")
+        local Atm = Instance.new("Atmosphere")
+
+        Bloom.Intensity = 0.3
+        Bloom.Size = 10
+        Bloom.Threshold = 0.8
+        Blur.Size = 5
+        ColorCor.Brightness = 0.1
+        ColorCor.Contrast = 0.5
+        ColorCor.Saturation = -0.3
+        ColorCor.TintColor = Color3.fromRGB(255, 235, 203)
+        SunRays.Intensity = 0.075
+        SunRays.Spread = 0.727
+
+        Sky.SkyboxBk = "http://www.roblox.com/asset/?id=151165214"
+        Sky.SkyboxDn = "http://www.roblox.com/asset/?id=151165197"
+        Sky.SkyboxFt = "http://www.roblox.com/asset/?id=151165224"
+        Sky.SkyboxLf = "http://www.roblox.com/asset/?id=151165191"
+        Sky.SkyboxRt = "http://www.roblox.com/asset/?id=151165206"
+        Sky.SkyboxUp = "http://www.roblox.com/asset/?id=151165227"
+        Sky.SunAngularSize = 10
+
+        Atm.Density = 0.364
+        Atm.Offset = 0.556
+        Atm.Color = Color3.fromRGB(199, 175, 166)
+        Atm.Decay = Color3.fromRGB(44, 39, 33)
+        Atm.Glare = 0.36
+        Atm.Haze = 1.72
+
+        for _, fx in ipairs({Bloom, Blur, ColorCor, SunRays, Sky, Atm}) do
+            fx.Parent = Lighting
+            table.insert(addedFx, fx)
+        end
+
+        Lighting.Ambient = Color3.fromRGB(2,2,2)
+        Lighting.Brightness = 2.25
+        Lighting.ColorShift_Bottom = Color3.fromRGB(0,0,0)
+        Lighting.ColorShift_Top = Color3.fromRGB(0,0,0)
+        Lighting.EnvironmentDiffuseScale = 0.2
+        Lighting.EnvironmentSpecularScale = 0.2
+        Lighting.GlobalShadows = true
+        Lighting.OutdoorAmbient = Color3.fromRGB(0,0,0)
+        Lighting.ShadowSoftness = 0.2
+        Lighting.ClockTime = 17
+        Lighting.GeographicLatitude = 45
+        Lighting.ExposureCompensation = 0.5
+
+        -- Vignette overlay
+        vignetteGui = Instance.new("ScreenGui")
+        vignetteGui.Name = "_CelestialVignette"
+        vignetteGui.IgnoreGuiInset = true
+        vignetteGui.ResetOnSpawn = false
+        vignetteGui.Parent = LP:WaitForChild("PlayerGui")
+        local shadow = Instance.new("ImageLabel", vignetteGui)
+        shadow.AnchorPoint = Vector2.new(0.5, 1)
+        shadow.Position = UDim2.new(0.5, 0, 1, 0)
+        shadow.Size = UDim2.new(1, 0, 1.05, 0)
+        shadow.BackgroundTransparency = 1
+        shadow.Image = "rbxassetid://4576475446"
+        shadow.ImageTransparency = 0.3
+        shadow.ZIndex = 10
+    end
+
+    local function revert()
+        if not applied then return end
+        applied = false
+        -- Remove added effects
+        for _, fx in ipairs(addedFx) do pcall(function() fx:Destroy() end) end
+        addedFx = {}
+        -- Restore previous children
+        for _, v in ipairs(savedChildren) do pcall(function() v.Parent = Lighting end) end
+        savedChildren = {}
+        -- Restore properties
+        for prop, val in pairs(saved) do pcall(function() Lighting[prop] = val end) end
+        saved = {}
+        if vignetteGui then pcall(function() vignetteGui:Destroy() end) vignetteGui = nil end
+    end
+
+    local last = false
+    RunService.Heartbeat:Connect(function()
+        if State.ShaderRTX ~= last then
+            last = State.ShaderRTX
+            if last then apply() else revert() end
+        end
+    end)
+end
+
+-- ========== WEATHER LOGIC ==========
+do
+    local part           -- emitter host part (anchored, near camera)
+    local emitter
+    local origFog = {}
+    local fogActive = false
+    local lastOn = false
+    local lastType = nil
+
+    local function clearParticles()
+        if emitter then pcall(function() emitter:Destroy() end) emitter = nil end
+        if part then pcall(function() part:Destroy() end) part = nil end
+    end
+
+    local function applyFog(on)
+        if on and not fogActive then
+            origFog.FogEnd = Lighting.FogEnd
+            origFog.FogStart = Lighting.FogStart
+            origFog.FogColor = Lighting.FogColor
+            fogActive = true
+            pcall(function()
+                Lighting.FogStart = 0
+                Lighting.FogEnd = 80
+                Lighting.FogColor = Color3.fromRGB(180, 180, 190)
+            end)
+        elseif (not on) and fogActive then
+            fogActive = false
+            pcall(function()
+                Lighting.FogStart = origFog.FogStart or 0
+                Lighting.FogEnd = origFog.FogEnd or 100000
+                Lighting.FogColor = origFog.FogColor or Color3.fromRGB(192,192,192)
+            end)
+        end
+    end
+
+    local function buildEmitter(kind)
+        clearParticles()
+        part = Instance.new("Part")
+        part.Name = "_CelestialWeather"
+        part.Size = Vector3.new(0.1, 0.1, 0.1)
+        part.Anchored = true
+        part.CanCollide = false
+        part.CanQuery = false
+        part.CanTouch = false
+        part.Transparency = 1
+        part.Massless = true
+        part.Parent = workspace
+
+        emitter = Instance.new("ParticleEmitter", part)
+        emitter.LockedToPart = false
+        emitter.Speed = NumberRange.new(0)
+        emitter.SpreadAngle = Vector2.new(0, 0)
+        emitter.Rotation = NumberRange.new(0)
+        emitter.RotSpeed = NumberRange.new(0)
+
+        if kind == "Rain" then
+            emitter.Texture = "rbxassetid://241876428"
+            emitter.Lifetime = NumberRange.new(0.6, 0.9)
+            emitter.Rate = 600
+            emitter.Speed = NumberRange.new(120, 140)
+            emitter.SpreadAngle = Vector2.new(2, 2)
+            emitter.Acceleration = Vector3.new(0, -10, 0)
+            emitter.Size = NumberSequence.new({
+                NumberSequenceKeypoint.new(0, 0.4),
+                NumberSequenceKeypoint.new(1, 0.4),
+            })
+            emitter.Transparency = NumberSequence.new(0.3)
+            emitter.Color = ColorSequence.new(Color3.fromRGB(180, 200, 240))
+            emitter.Orientation = Enum.ParticleOrientation.VelocityParallel
+        elseif kind == "Snow" then
+            emitter.Texture = "rbxassetid://241876428"
+            emitter.Lifetime = NumberRange.new(3, 5)
+            emitter.Rate = 250
+            emitter.Speed = NumberRange.new(8, 14)
+            emitter.SpreadAngle = Vector2.new(20, 20)
+            emitter.Acceleration = Vector3.new(0, -2, 0)
+            emitter.RotSpeed = NumberRange.new(-30, 30)
+            emitter.Size = NumberSequence.new(0.3)
+            emitter.Transparency = NumberSequence.new({
+                NumberSequenceKeypoint.new(0, 0.2),
+                NumberSequenceKeypoint.new(1, 0.6),
+            })
+            emitter.Color = ColorSequence.new(Color3.fromRGB(255, 255, 255))
+        end
+        emitter.EmissionDirection = Enum.NormalId.Bottom
+    end
+
+    local function start()
+        if State.WeatherType == "Fog" then
+            applyFog(true)
+        else
+            applyFog(false)
+            buildEmitter(State.WeatherType)
+        end
+        lastType = State.WeatherType
+    end
+
+    local function stop()
+        clearParticles()
+        applyFog(false)
+        lastType = nil
+    end
+
+    -- Reposition emitter above camera each frame
+    RunService.RenderStepped:Connect(function()
+        if not State.Weather then return end
+        if not part or not part.Parent then return end
+        local cam = workspace.CurrentCamera
+        if not cam then return end
+        local camPos = cam.CFrame.Position
+        part.CFrame = CFrame.new(camPos.X, camPos.Y + 60, camPos.Z)
+    end)
+
+    RunService.Heartbeat:Connect(function()
+        if State.Weather ~= lastOn then
+            lastOn = State.Weather
+            if lastOn then start() else stop() end
+        end
+        if State.Weather and State.WeatherType ~= lastType then
+            -- type switched while active — rebuild
+            stop()
+            start()
+            lastOn = true
+        end
+    end)
+end
+
+-- ========== PLUSH TOY LOGIC ==========
+do
+    local plushGui, plushImg, plushSound
+    local lastOn = false
+    local lastImg, lastSnd, lastPos
+
+    -- Local decal->texture resolver (independent of Secret page scope)
+    local function resolvePlushImage(numId)
+        local assetStr = "rbxassetid://" .. tostring(numId)
+        local ok, res = pcall(function()
+            local objects = game:GetObjects(assetStr)
+            if objects and objects[1] then
+                local obj = objects[1]
+                if obj:IsA("Decal") or obj:IsA("Texture") then return obj.Texture end
+                if obj:IsA("ImageLabel") or obj:IsA("ImageButton") then return obj.Image end
+            end
+            return nil
+        end)
+        if ok and res and res ~= "" then return res end
+        return assetStr
+    end
+
+    local function applyPosition()
+        if not plushImg then return end
+        plushImg.Size = UDim2.new(0, 140, 0, 140)
+        local p = State.PlushPosition
+        if p == "Left" then
+            plushImg.AnchorPoint = Vector2.new(0, 0.5)
+            plushImg.Position = UDim2.new(0, 20, 0.5, 0)
+        elseif p == "Right" then
+            plushImg.AnchorPoint = Vector2.new(1, 0.5)
+            plushImg.Position = UDim2.new(1, -20, 0.5, 0)
+        elseif p == "Bottom Left" then
+            plushImg.AnchorPoint = Vector2.new(0, 1)
+            plushImg.Position = UDim2.new(0, 20, 1, -20)
+        else -- Bottom Right (default)
+            plushImg.AnchorPoint = Vector2.new(1, 1)
+            plushImg.Position = UDim2.new(1, -20, 1, -20)
+        end
+    end
+
+    local function refreshAssets()
+        if not plushImg or not plushSound then return end
+        local imgRaw = tostring(State.PlushImageId or "")
+        local sndRaw = tostring(State.PlushSoundId or "")
+        local imgNum = imgRaw:match("^(%d+)$") or imgRaw:match("rbxassetid://(%d+)")
+        local sndNum = sndRaw:match("^(%d+)$") or sndRaw:match("rbxassetid://(%d+)")
+        local imgFinal = imgNum and resolvePlushImage(imgNum) or imgRaw
+        local sndFinal = sndNum and ("rbxassetid://" .. sndNum) or sndRaw
+        pcall(function() plushImg.Image = imgFinal end)
+        pcall(function() plushSound.SoundId = sndFinal end)
+        lastImg = State.PlushImageId
+        lastSnd = State.PlushSoundId
+    end
+
+    local function show()
+        if plushGui then return end
+        plushGui = Instance.new("ScreenGui")
+        plushGui.Name = "_CelestialPlush"
+        plushGui.ResetOnSpawn = false
+        plushGui.IgnoreGuiInset = true
+        plushGui.ZIndexBehavior = Enum.ZIndexBehavior.Sibling
+        plushGui.Parent = LP:WaitForChild("PlayerGui")
+
+        plushImg = Instance.new("ImageButton", plushGui)
+        -- Visible fallback so the button is always findable
+        plushImg.BackgroundColor3 = Color3.fromRGB(60, 35, 20)
+        plushImg.BackgroundTransparency = 0.4
+        plushImg.AutoButtonColor = false
+        plushImg.ZIndex = 50
+        plushImg.ScaleType = Enum.ScaleType.Fit
+        local pCorner = Instance.new("UICorner", plushImg)
+        pCorner.CornerRadius = UDim.new(0, 12)
+
+        plushSound = Instance.new("Sound", plushImg)
+        plushSound.Volume = 1.5
+
+        plushImg.MouseButton1Click:Connect(function()
+            if plushSound and plushSound.SoundId ~= "" then
+                pcall(function()
+                    plushSound.TimePosition = 0
+                    plushSound:Play()
+                end)
+            end
+            -- Tiny squish animation
+            local origSize = plushImg.Size
+            pcall(function()
+                local TweenService = game:GetService("TweenService")
+                local t1 = TweenService:Create(plushImg, TweenInfo.new(0.08), {Size = UDim2.new(0, 130, 0, 130)})
+                t1:Play()
+                t1.Completed:Connect(function()
+                    local t2 = TweenService:Create(plushImg, TweenInfo.new(0.12), {Size = origSize})
+                    t2:Play()
+                end)
+            end)
+        end)
+
+        refreshAssets()
+        applyPosition()
+        lastPos = State.PlushPosition
+    end
+
+    local function hide()
+        if plushGui then pcall(function() plushGui:Destroy() end) end
+        plushGui = nil
+        plushImg = nil
+        plushSound = nil
+        lastImg, lastSnd, lastPos = nil, nil, nil
+    end
+
+    RunService.Heartbeat:Connect(function()
+        if State.PlushToy ~= lastOn then
+            lastOn = State.PlushToy
+            if lastOn then show() else hide() end
+        end
+        if not State.PlushToy then return end
+        if State.PlushPosition ~= lastPos then
+            applyPosition()
+            lastPos = State.PlushPosition
+        end
+        if State.PlushImageId ~= lastImg or State.PlushSoundId ~= lastSnd then
+            refreshAssets()
+        end
+    end)
+end
+
+-- ========== TIME LOCK LOGIC ==========
+do
+    local origClock
+    local last = false
+    RunService.Heartbeat:Connect(function()
+        if State.TimeLock ~= last then
+            last = State.TimeLock
+            if last then
+                origClock = Lighting.ClockTime
+            else
+                if origClock ~= nil then pcall(function() Lighting.ClockTime = origClock end) end
+                origClock = nil
+            end
+        end
+        if State.TimeLock then
+            pcall(function() Lighting.ClockTime = State.TimeValue end)
+        end
+    end)
+end
+
+-- ========== ESP TRACERS LOGIC ==========
+local espLines = {} -- [player] = {line=Frame, name=TextLabel}
+local function clearESP()
+    for _, e in pairs(espLines) do
+        pcall(function() e.line:Destroy() end)
+        pcall(function() e.name:Destroy() end)
+    end
+    espLines = {}
+end
+
+RunService.RenderStepped:Connect(function()
+    if not State.ESPTracers then
+        if next(espLines) then clearESP() end
+        return
+    end
+    local cam = workspace.CurrentCamera
+    if not cam then return end
+    local viewport = cam.ViewportSize
+    local screenCenterBottom = Vector2.new(viewport.X / 2, viewport.Y)
+
+    local seen = {}
+    for _, pl in ipairs(Players:GetPlayers()) do
+        if pl ~= LP and pl.Character then
+            local hrp = pl.Character:FindFirstChild("HumanoidRootPart")
+            local hum = pl.Character:FindFirstChildOfClass("Humanoid")
+            if hrp and hum and hum.Health > 0 then
+                local screenPos, onScreen = cam:WorldToViewportPoint(hrp.Position)
+                if onScreen then
+                    seen[pl] = true
+                    local entry = espLines[pl]
+                    if not entry then
+                        local line = Instance.new("Frame")
+                        line.Name = "ESPLine_" .. pl.Name
+                        line.AnchorPoint = Vector2.new(0.5, 0)
+                        line.BackgroundColor3 = Settings.AccentColor
+                        line.BorderSizePixel = 0
+                        line.ZIndex = 1
+                        line.Parent = ScreenGui
+
+                        local nameLbl = Instance.new("TextLabel")
+                        nameLbl.Name = "ESPName_" .. pl.Name
+                        nameLbl.AnchorPoint = Vector2.new(0.5, 1)
+                        nameLbl.BackgroundTransparency = 1
+                        nameLbl.TextColor3 = Color3.new(1,1,1)
+                        nameLbl.TextSize = 13
+                        nameLbl.Font = Enum.Font.GothamBold
+                        nameLbl.TextStrokeTransparency = 0.3
+                        nameLbl.Parent = ScreenGui
+
+                        entry = {line = line, name = nameLbl}
+                        espLines[pl] = entry
+                    end
+                    -- Compute line from screen bottom-center to player screen pos
+                    local p1 = screenCenterBottom
+                    local p2 = Vector2.new(screenPos.X, screenPos.Y)
+                    local mid = (p1 + p2) / 2
+                    local delta = p2 - p1
+                    local dist = delta.Magnitude
+                    local angle = math.atan2(delta.Y, delta.X)
+                    entry.line.Size = UDim2.new(0, 2, 0, dist)
+                    entry.line.Position = UDim2.new(0, mid.X, 0, mid.Y - dist/2)
+                    entry.line.Rotation = math.deg(angle) - 90
+                    entry.line.BackgroundColor3 = Settings.AccentColor
+
+                    entry.name.Text = pl.Name
+                    entry.name.Size = UDim2.new(0, 200, 0, 18)
+                    entry.name.Position = UDim2.new(0, p2.X, 0, p2.Y - 24)
+                end
+            end
+        end
+    end
+    -- Cleanup entries for players no longer visible/present
+    for pl, e in pairs(espLines) do
+        if not seen[pl] then
+            pcall(function() e.line:Destroy() end)
+            pcall(function() e.name:Destroy() end)
+            espLines[pl] = nil
+        end
+    end
+end)
+
+-- ========== NAME TAGS LOGIC ==========
+local nameTags = {} -- [player] = BillboardGui
+
+-- Helpers for label/bar creation
+local function _mkLbl(parent, name, props)
+    local l = Instance.new("TextLabel", parent)
+    l.Name = name
+    l.BackgroundTransparency = 1
+    l.TextStrokeTransparency = 0.3
+    l.TextStrokeColor3 = Color3.new(0,0,0)
+    l.Font = Enum.Font.GothamBold
+    l.TextSize = 12
+    l.TextColor3 = Color3.new(1,1,1)
+    l.Text = ""
+    for k, v in pairs(props or {}) do l[k] = v end
+    return l
+end
+
+local function _mkBar(parent, name, props, vertical)
+    local bg = Instance.new("Frame", parent)
+    bg.Name = name
+    bg.BackgroundColor3 = Color3.fromRGB(15, 15, 20)
+    bg.BorderSizePixel = 0
+    for k, v in pairs(props or {}) do bg[k] = v end
+    if vertical then bg:SetAttribute("Vertical", true) end
+
+    local s = Instance.new("UIStroke", bg)
+    s.Color = Color3.new(0,0,0)
+    s.Thickness = 1
+    s.Transparency = 0.2
+
+    local fill = Instance.new("Frame", bg)
+    fill.Name = "HPFill"
+    fill.BackgroundColor3 = Color3.fromRGB(80, 220, 100)
+    fill.BorderSizePixel = 0
+    if vertical then
+        fill.AnchorPoint = Vector2.new(0, 1)
+        fill.Position = UDim2.new(0, 0, 1, 0)
+        fill.Size = UDim2.new(1, 0, 1, 0)
+    else
+        fill.Size = UDim2.new(1, 0, 1, 0)
+    end
+    return bg
+end
+
+local function buildNameTag(pl, style)
+    local char = pl.Character
+    if not char then return nil end
+    local head = char:FindFirstChild("Head")
+    if not head then return nil end
+    style = style or "Default"
+
+    local bb = Instance.new("BillboardGui")
+    bb.Name = "_CelestialNameTag"
+    bb.AlwaysOnTop = true
+    bb.Size = UDim2.new(0, 220, 0, 60)
+    bb.StudsOffsetWorldSpace = Vector3.new(0, 3, 0)
+    bb.LightInfluence = 0
+    bb.MaxDistance = 1000
+    bb.Parent = head
+    bb:SetAttribute("Style", style)
+
+    if style == "Default" then
+        -- Compact, smaller HP bar (2px)
+        _mkLbl(bb, "Name", {
+            Size = UDim2.new(1, 0, 0, 16), Position = UDim2.new(0, 0, 0, 0),
+            Text = pl.Name, TextSize = 13, Font = Enum.Font.GothamBold,
+        })
+        _mkBar(bb, "HPBg", {
+            Size = UDim2.new(0.6, 0, 0, 2), Position = UDim2.new(0.2, 0, 0, 19),
+        })
+        _mkLbl(bb, "HPNum", {
+            Size = UDim2.new(0.18, 0, 0, 12), Position = UDim2.new(0.01, 0, 0, 18),
+            TextSize = 10, TextXAlignment = Enum.TextXAlignment.Right,
+            Font = Enum.Font.GothamBold, TextColor3 = Color3.fromRGB(80,220,100),
+        })
+        _mkLbl(bb, "Tool", {
+            Size = UDim2.new(0.5, 0, 0, 12), Position = UDim2.new(0, 0, 0, 26),
+            TextSize = 10, TextXAlignment = Enum.TextXAlignment.Left,
+            Font = Enum.Font.GothamSemibold, TextColor3 = Color3.fromRGB(255,200,120),
+        })
+        _mkLbl(bb, "Distance", {
+            Size = UDim2.new(0.5, 0, 0, 12), Position = UDim2.new(0.5, 0, 0, 26),
+            TextSize = 10, TextXAlignment = Enum.TextXAlignment.Right,
+            Font = Enum.Font.Gotham, TextColor3 = Color3.fromRGB(180,200,255),
+        })
+
+    elseif style == "Skeet" then
+        -- Classic Skeet/Aimware: thin 2px bar, Verdana-bold name, yellow weapon line
+        _mkLbl(bb, "Name", {
+            Size = UDim2.new(1, 0, 0, 14), Position = UDim2.new(0, 0, 0, 0),
+            Text = pl.Name, TextSize = 13, Font = Enum.Font.SourceSansBold,
+            TextStrokeTransparency = 0.1,
+        })
+        _mkBar(bb, "HPBg", {
+            Size = UDim2.new(0.7, 0, 0, 2), Position = UDim2.new(0.15, 0, 0, 17),
+        })
+        -- HP number to left of bar
+        _mkLbl(bb, "HPNum", {
+            Size = UDim2.new(0.13, 0, 0, 11), Position = UDim2.new(0.01, 0, 0, 16),
+            TextSize = 9, TextXAlignment = Enum.TextXAlignment.Right,
+            Font = Enum.Font.SourceSansBold, TextColor3 = Color3.fromRGB(255,255,255),
+        })
+        -- Tool · Distance combined-feel (separate labels, centered formatting)
+        _mkLbl(bb, "Tool", {
+            Size = UDim2.new(1, 0, 0, 12), Position = UDim2.new(0, 0, 0, 22),
+            TextSize = 11, TextXAlignment = Enum.TextXAlignment.Center,
+            Font = Enum.Font.SourceSansBold, TextColor3 = Color3.fromRGB(255,220,130),
+        })
+        _mkLbl(bb, "Distance", {
+            Size = UDim2.new(1, 0, 0, 11), Position = UDim2.new(0, 0, 0, 34),
+            TextSize = 10, TextXAlignment = Enum.TextXAlignment.Center,
+            Font = Enum.Font.SourceSans, TextColor3 = Color3.fromRGB(200,200,200),
+        })
+
+    elseif style == "Neverlose" then
+        -- Neverlose: clean horizontal layout, name top, thin gradient bar, HP% right, tool/dist below
+        _mkLbl(bb, "Name", {
+            Size = UDim2.new(1, 0, 0, 16), Position = UDim2.new(0, 0, 0, 0),
+            Text = pl.Name, TextSize = 13, Font = Enum.Font.GothamBold,
+            TextStrokeTransparency = 0,
+        })
+        local hpBg = _mkBar(bb, "HPBg", {
+            Size = UDim2.new(0.7, 0, 0, 3), Position = UDim2.new(0.15, 0, 0, 19),
+        })
+        local hpC = Instance.new("UICorner", hpBg); hpC.CornerRadius = UDim.new(1, 0)
+        local hpFill = hpBg:FindFirstChild("HPFill")
+        if hpFill then
+            local fc = Instance.new("UICorner", hpFill); fc.CornerRadius = UDim.new(1, 0)
+        end
+        -- HP number to the right of the bar
+        _mkLbl(bb, "HPNum", {
+            Size = UDim2.new(0.13, 0, 0, 12), Position = UDim2.new(0.86, 0, 0, 16),
+            TextSize = 10, TextXAlignment = Enum.TextXAlignment.Left,
+            Font = Enum.Font.GothamBold, TextColor3 = Color3.fromRGB(255,255,255),
+        })
+        _mkLbl(bb, "Tool", {
+            Size = UDim2.new(0.5, 0, 0, 12), Position = UDim2.new(0, 0, 0, 26),
+            TextSize = 10, TextXAlignment = Enum.TextXAlignment.Left,
+            Font = Enum.Font.GothamSemibold, TextColor3 = Color3.fromRGB(220,180,255),
+        })
+        _mkLbl(bb, "Distance", {
+            Size = UDim2.new(0.5, 0, 0, 12), Position = UDim2.new(0.5, 0, 0, 26),
+            TextSize = 10, TextXAlignment = Enum.TextXAlignment.Right,
+            Font = Enum.Font.Gotham, TextColor3 = Color3.fromRGB(160,180,220),
+        })
+
+    elseif style == "Onetap" then
+        -- Onetap.su: name with double-stroke, hp bar with HP overlay text, weapon centered below
+        _mkLbl(bb, "Name", {
+            Size = UDim2.new(1, 0, 0, 16), Position = UDim2.new(0, 0, 0, 0),
+            Text = pl.Name, TextSize = 14, Font = Enum.Font.GothamBlack,
+            TextStrokeTransparency = 0,
+        })
+        local hpBg = _mkBar(bb, "HPBg", {
+            Size = UDim2.new(0.75, 0, 0, 8), Position = UDim2.new(0.125, 0, 0, 19),
+        })
+        local hpC = Instance.new("UICorner", hpBg)
+        hpC.CornerRadius = UDim.new(0, 2)
+        local hpFill = hpBg:FindFirstChild("HPFill")
+        if hpFill then
+            local fc = Instance.new("UICorner", hpFill); fc.CornerRadius = UDim.new(0, 2)
+        end
+        -- HP number overlaid on bar
+        _mkLbl(bb, "HPNum", {
+            Size = UDim2.new(0.75, 0, 0, 10), Position = UDim2.new(0.125, 0, 0, 18),
+            TextSize = 10, TextXAlignment = Enum.TextXAlignment.Center,
+            Font = Enum.Font.GothamBold, TextColor3 = Color3.new(1,1,1),
+            TextStrokeTransparency = 0,
+        })
+        _mkLbl(bb, "Tool", {
+            Size = UDim2.new(0.6, 0, 0, 12), Position = UDim2.new(0.05, 0, 0, 30),
+            TextSize = 11, TextXAlignment = Enum.TextXAlignment.Left,
+            Font = Enum.Font.GothamSemibold, TextColor3 = Color3.fromRGB(255,210,140),
+        })
+        _mkLbl(bb, "Distance", {
+            Size = UDim2.new(0.4, 0, 0, 12), Position = UDim2.new(0.55, 0, 0, 30),
+            TextSize = 11, TextXAlignment = Enum.TextXAlignment.Right,
+            Font = Enum.Font.GothamSemibold, TextColor3 = Color3.fromRGB(180,210,255),
+        })
+    end
+
+    return bb
+end
+
+local function clearNameTags()
+    for _, bb in pairs(nameTags) do
+        pcall(function() bb:Destroy() end)
+    end
+    nameTags = {}
+end
+
+RunService.RenderStepped:Connect(function()
+    if not State.NameTags then
+        if next(nameTags) then clearNameTags() end
+        return
+    end
+    local myChar = LP.Character
+    local myHrp = myChar and myChar:FindFirstChild("HumanoidRootPart")
+
+    local seen = {}
+    for _, pl in ipairs(Players:GetPlayers()) do
+        if pl ~= LP and pl.Character then
+            local char = pl.Character
+            local head = char:FindFirstChild("Head")
+            local hum = char:FindFirstChildOfClass("Humanoid")
+            local hrp = char:FindFirstChild("HumanoidRootPart")
+            if head and hum and hum.Health > 0 and hrp then
+                seen[pl] = true
+                local bb = nameTags[pl]
+                if not bb or not bb.Parent or bb.Parent ~= head or bb:GetAttribute("Style") ~= State.NameTagStyle then
+                    if bb then pcall(function() bb:Destroy() end) end
+                    bb = buildNameTag(pl, State.NameTagStyle)
+                    nameTags[pl] = bb
+                end
+                if bb then
+                    local style = bb:GetAttribute("Style")
+                    -- Update HP
+                    local hpRatio = math.clamp(hum.Health / math.max(hum.MaxHealth, 1), 0, 1)
+                    local hpBg = bb:FindFirstChild("HPBg")
+                    local hpFill = hpBg and hpBg:FindFirstChild("HPFill")
+                    -- Color from green→yellow→red
+                    local hpColor
+                    if hpRatio > 0.5 then
+                        hpColor = Color3.fromRGB(80, 220, 100):Lerp(Color3.fromRGB(255, 220, 80), (1 - hpRatio) * 2)
+                    else
+                        hpColor = Color3.fromRGB(255, 220, 80):Lerp(Color3.fromRGB(255, 70, 70), (0.5 - hpRatio) * 2)
+                    end
+                    if hpFill then
+                        if hpBg:GetAttribute("Vertical") then
+                            hpFill.Size = UDim2.new(1, 0, hpRatio, 0)
+                        else
+                            hpFill.Size = UDim2.new(hpRatio, 0, 1, 0)
+                        end
+                        hpFill.BackgroundColor3 = hpColor
+                    end
+                    local hpNum = bb:FindFirstChild("HPNum")
+                    if hpNum then
+                        local hpInt = math.floor(hum.Health)
+                        if style == "Onetap" then
+                            hpNum.Text = hpInt .. " HP"
+                        elseif style == "Skeet" then
+                            hpNum.Text = tostring(hpInt)
+                        elseif style == "Neverlose" then
+                            hpNum.Text = tostring(hpInt)
+                        else
+                            hpNum.Text = tostring(hpInt)
+                            hpNum.TextColor3 = hpColor
+                        end
+                    end
+                    -- Distance
+                    local distLbl = bb:FindFirstChild("Distance")
+                    if distLbl and myHrp then
+                        local d = math.floor((hrp.Position - myHrp.Position).Magnitude)
+                        if style == "Skeet" then
+                            distLbl.Text = "[" .. d .. "m]"
+                        elseif style == "Neverlose" then
+                            distLbl.Text = d .. "m away"
+                        else
+                            distLbl.Text = d .. "m"
+                        end
+                    end
+                    -- Tool
+                    local toolLbl = bb:FindFirstChild("Tool")
+                    if toolLbl then
+                        local tool = char:FindFirstChildOfClass("Tool")
+                        toolLbl.Text = tool and tool.Name or (style == "Neverlose" and "—" or "")
+                    end
+                    -- Name update (in case display name changes)
+                    local nameLbl = bb:FindFirstChild("Name")
+                    if nameLbl and nameLbl.Text ~= pl.Name then
+                        nameLbl.Text = pl.Name
+                    end
+                end
+            end
+        end
+    end
+    -- Cleanup unseen
+    for pl, bb in pairs(nameTags) do
+        if not seen[pl] then
+            pcall(function() bb:Destroy() end)
+            nameTags[pl] = nil
+        end
+    end
+end)
+
+-- ========== BOX ESP LOGIC ==========
+local boxEspGuis = {} -- [player] = BillboardGui
+
+local function buildBoxESP(pl)
+    local char = pl.Character
+    if not char then return nil end
+    local hrp = char:FindFirstChild("HumanoidRootPart")
+    if not hrp then return nil end
+
+    local bb = Instance.new("BillboardGui")
+    bb.Name = "_CelestialBoxESP"
+    bb.AlwaysOnTop = true
+    bb.Size = UDim2.new(4.5, 0, 6.2, 0) -- studs scale, fits R6/R15 character
+    bb.LightInfluence = 0
+    bb.MaxDistance = 1000
+    bb.Parent = hrp
+
+    -- Outer rectangle (full outline)
+    local rect = Instance.new("Frame", bb)
+    rect.Name = "Rect"
+    rect.Size = UDim2.new(1, 0, 1, 0)
+    rect.BackgroundTransparency = 1
+    rect.BorderSizePixel = 0
+
+    local outerStroke = Instance.new("UIStroke", rect)
+    outerStroke.Color = Color3.new(0, 0, 0)
+    outerStroke.Thickness = 3
+    outerStroke.Transparency = 0.4
+
+    local innerStroke = Instance.new("UIStroke", rect)
+    innerStroke.Color = Settings.AccentColor
+    innerStroke.Thickness = 1.5
+    innerStroke.Name = "AccentStroke"
+
+    -- 4 corner brackets (CS-style accents) on top of rectangle
+    local function corner(ax, ay)
+        local h = Instance.new("Frame", rect)
+        h.AnchorPoint = Vector2.new(ax, ay)
+        h.Position = UDim2.new(ax, 0, ay, 0)
+        h.Size = UDim2.new(0.22, 0, 0, 3)
+        h.BackgroundColor3 = Settings.AccentColor
+        h.BorderSizePixel = 0
+        local hs = Instance.new("UIStroke", h)
+        hs.Color = Color3.new(0,0,0); hs.Thickness = 1; hs.Transparency = 0.3
+
+        local v = Instance.new("Frame", rect)
+        v.AnchorPoint = Vector2.new(ax, ay)
+        v.Position = UDim2.new(ax, 0, ay, 0)
+        v.Size = UDim2.new(0, 3, 0.18, 0)
+        v.BackgroundColor3 = Settings.AccentColor
+        v.BorderSizePixel = 0
+        local vs = Instance.new("UIStroke", v)
+        vs.Color = Color3.new(0,0,0); vs.Thickness = 1; vs.Transparency = 0.3
+    end
+    corner(0, 0); corner(1, 0); corner(0, 1); corner(1, 1)
+
+    return bb
+end
+
+local function clearBoxESP()
+    for _, bb in pairs(boxEspGuis) do pcall(function() bb:Destroy() end) end
+    boxEspGuis = {}
+end
+
+RunService.RenderStepped:Connect(function()
+    if not State.BoxESP then
+        if next(boxEspGuis) then clearBoxESP() end
+        return
+    end
+    local seen = {}
+    for _, pl in ipairs(Players:GetPlayers()) do
+        if pl ~= LP and pl.Character then
+            local hrp = pl.Character:FindFirstChild("HumanoidRootPart")
+            local hum = pl.Character:FindFirstChildOfClass("Humanoid")
+            if hrp and hum and hum.Health > 0 then
+                seen[pl] = true
+                local bb = boxEspGuis[pl]
+                if not bb or not bb.Parent or bb.Parent ~= hrp then
+                    if bb then pcall(function() bb:Destroy() end) end
+                    bb = buildBoxESP(pl)
+                    boxEspGuis[pl] = bb
+                end
+                if bb then
+                    -- Live accent color
+                    local rect = bb:FindFirstChild("Rect")
+                    if rect then
+                        local ac = rect:FindFirstChild("AccentStroke")
+                        if ac then ac.Color = Settings.AccentColor end
+                        for _, c in ipairs(rect:GetChildren()) do
+                            if c:IsA("Frame") then
+                                c.BackgroundColor3 = Settings.AccentColor
+                            end
+                        end
+                    end
+                end
+            end
+        end
+    end
+    for pl, bb in pairs(boxEspGuis) do
+        if not seen[pl] then
+            pcall(function() bb:Destroy() end)
+            boxEspGuis[pl] = nil
+        end
+    end
+end)
+
+-- Respawn handler
+LP.CharacterAdded:Connect(function(char)
+    chinaHatPart = nil
+    trailObj = nil
+    trailAttach0 = nil
+    trailAttach1 = nil
+    -- Clean up aura
+    for _, s in ipairs(auraParts) do s:Destroy() end
+    auraParts = {}
+    -- Clean up pentagram
+    for _, pp in ipairs(pentaParts) do pp:Destroy() end
+    pentaParts = {}
+    pentaCircle = nil
+    pentaPoints = nil
+    pentaStarOrder = nil
+    -- Clean up laser beams
+    if pentaLasers then
+        for _, lb in ipairs(pentaLasers) do pcall(function() lb:Destroy() end) end
+        pentaLasers = {}
+    end
+    -- Reset blink
+    if State.Blink then
+        State.Blink = false
+        updateToggleVisual(false, blBg, blCircle)
+    end
+    State.BlinkPosition = nil
+    -- Clean up zone flow
+    cleanupZoneFlow()
+    -- Reset target strafe
+    if State.TargetStrafe then
+        State.TargetStrafe = false
+        updateToggleVisual(false, tsBg, tsCircle)
+        cleanupTargetStrafe()
+    end
+end) 
+
+
+
+task.spawn(function()
+    task.wait(0.5) -- Wait for UI to initialize
+    State.SecretUnlocked = true
+    secretBtn.Visible = true
+    showSecretSettings()
+    
+    -- Also hide the key overlay if it exists
+    if KeyOverlay then
+        KeyOverlay.Visible = false
+    end
+end)
